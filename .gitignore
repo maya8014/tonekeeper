@@ -19,16 +19,9 @@ workspace/reference/*
 !workspace/reference/.gitkeep
 workspace/output/*
 !workspace/output/.gitkeep
+workspace/web_jobs/
 
 # Temporary outputs
 separated/
 tmp/
 *.log
-
-# Workspace media files
-workspace/input/*
-!workspace/input/.gitkeep
-workspace/reference/*
-!workspace/reference/.gitkeep
-workspace/output/*
-!workspace/output/.gitkeep

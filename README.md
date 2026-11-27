@@ -1,82 +1,91 @@
-# ToneKeeper (Phase 1: CLI Core Engine)
+[English](README.md) | [한국어](README.ko.md)
 
-100% 무료 로컬 오픈소스 기반 **AI 비디오 목소리 톤 일관화(Voice Tone Consistency) 파이프라인**입니다.  
-AI로 생성한 비디오 클립에서 배경음(BGM, 효과음)은 그대로 보존하면서, 사람의 목소리 톤만 레퍼런스 오디오(`.wav`)의 톤으로 일관되게 변환한 뒤 원본 비디오와 무손실로 다시 병합합니다.
+# ToneKeeper
+
+A 100% free, local open-source **AI Video Voice Tone Consistency Pipeline & Studio**.  
+ToneKeeper preserves your video's original background audio (BGM, sound effects, ambience) while converting the human voice tone to match a target reference speaker (`.wav`), then losslessly muxes the new audio back into the original video stream.
 
 ---
 
-## 파이프라인 동작 흐름
+## Pipeline Overview
 
 ```text
-[입력 비디오 (.mp4)]
+[Source Video (.mp4)]
         │
         ▼  1. media.py (FFmpeg)
-  44.1kHz WAV 오디오 추출
+  Extract 44.1kHz WAV Audio
         │
         ▼  2. separator.py (Demucs htdemucs)
   ┌─────┴──────────────────┐
   ▼                        ▼
-vocals.wav           no_vocals.wav (배경음 유지)
+vocals.wav           no_vocals.wav (background preserved)
   │                        │
   ▼  3. converter.py       │
-Chatterbox VC / Seed-VC    │
-  (+ ref.wav)              │
+Seed-VC / Chatterbox VC    │
+  (+ reference.wav)        │
   │                        │
   ▼                        │
 converted_vocals.wav       │
   │                        │
   └─────┬──────────────────┘
         ▼  4. mixer.py (soundfile + pyloudnorm)
-  원본 vocals.wav LUFS 기준 정규화 + 배경음 믹싱
+  Match original vocals.wav LUFS + mix with background
         │
         ▼  4. media.py (FFmpeg `-c:v copy`)
-[최종 출력 비디오 (.mp4 / .mkv)]
+[Final Output Video (.mp4 / .mkv)]
 ```
 
 ---
 
-## 프로젝트 구조
+## Project Structure
 
 ```text
 tonekeeper/
 ├── backend/
 │   ├── core/
 │   │   ├── __init__.py
-│   │   ├── device.py       # PyTorch 디바이스 자동 감지 (cuda -> mps -> cpu)
-│   │   ├── media.py        # FFmpeg 오디오 추출(44.1kHz WAV) 및 비디오 무손실 병합
-│   │   ├── separator.py    # Demucs (htdemucs) 보컬 / 배경음 분리
-│   │   ├── converter.py    # BaseVoiceConverter + Chatterbox VC / Seed-VC 구현체
-│   │   └── mixer.py        # soundfile + pyloudnorm 기반 LUFS 정규화 및 믹싱
+│   │   ├── device.py       # Automatic PyTorch device detection (cuda -> mps -> cpu)
+│   │   ├── media.py        # FFmpeg 44.1kHz audio extraction & lossless video muxing
+│   │   ├── separator.py    # Demucs (htdemucs) vocal / background stem separation
+│   │   ├── converter.py    # BaseVoiceConverter + Seed-VC & Chatterbox VC adapters
+│   │   └── mixer.py        # soundfile + pyloudnorm LUFS loudness normalization & mixing
 │   ├── third_party/
-│   │   └── seed_vc/        # Plachtaa/seed-vc 최소 추론 모듈 (DiT, CAM++, BigVGAN)
-│   ├── pipeline.py         # CLI 진입점 (--video, --ref, --output, --converter 등)
-│   └── requirements.txt    # 파이썬 의존성 목록
+│   │   └── seed_vc/        # Minimal vendored Plachtaa/seed-vc inference modules (DiT, CAM++, BigVGAN)
+│   ├── pipeline.py         # CLI entrypoint (--video, --ref, --output, --converter, etc.)
+│   ├── server.py           # ToneKeeper Studio local web server (FastAPI + Uvicorn)
+│   └── requirements.txt    # Python dependencies
+├── frontend/
+│   ├── index.html          # ToneKeeper Studio dark-mode web UI (KO / EN)
+│   ├── style.css           # Studio styles
+│   └── app.js              # Drag-and-drop upload, live polling, i18n, Before/After player
 ├── workspace/
-│   ├── input/              # 원본 AI 비디오 클립 저장 폴더
-│   ├── reference/          # 타겟 목소리 레퍼런스 오디오(.wav) 저장 폴더
-│   └── output/             # 변환 완료된 최종 비디오 출력 폴더
+│   ├── input/              # Input AI video clips
+│   ├── reference/          # Target speaker reference audio (.wav)
+│   ├── output/             # Converted output videos
+│   └── web_jobs/           # Web UI job storage (.gitignore)
 ├── .gitignore
-└── README.md
+├── README.md               # English documentation
+└── README.ko.md            # Korean documentation
 ```
 
 ---
 
-## 사전 준비 사항
+## Prerequisites
 
-1. **Python 3.10 이상** (3.10 또는 3.11 권장)
-2. **FFmpeg 설치** (시스템 PATH에 등록되어 있어야 함)
-   - **Windows**: `winget install Gyan.FFmpeg` (설치 후 터미널 재시작)
+1. **Python 3.10+** (Python 3.10 or 3.11 recommended)
+2. **FFmpeg** installed and available on your system `PATH`
+   - **Windows**: `winget install Gyan.FFmpeg` (restart your terminal afterward)
    - **macOS**: `brew install ffmpeg`
    - **Ubuntu / Debian**: `sudo apt update && sudo apt install -y ffmpeg`
-   - 설치 확인: `ffmpeg -version`
+   - Verify installation: `ffmpeg -version`
 
 ---
 
-## 가상환경 세팅 및 설치
+## Installation
 
-프로젝트 루트(`tonekeeper/`)에서 진행합니다.
+Run all commands from the project root (`tonekeeper/`).
 
-### 1. 가상환경 생성 및 활성화
+### 1. Create & Activate a Virtual Environment
 
 **Windows (PowerShell):**
 ```powershell
@@ -92,81 +101,98 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 ```
 
-### 2. PyTorch 설치 (환경에 맞게 선택)
+### 2. Install PyTorch
 
-- **NVIDIA GPU (CUDA 12.4 예시):**
+- **NVIDIA GPU (CUDA 12.4 example):**
   ```bash
   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
   ```
-- **Apple Silicon (macOS MPS) 또는 CPU 전용:**
+- **Apple Silicon (macOS MPS) or CPU-only:**
   ```bash
   pip install torch torchaudio
   ```
 
-### 3. ToneKeeper 패키지 설치
+### 3. Install ToneKeeper Dependencies
 
 ```bash
 pip install -r backend/requirements.txt
 ```
 
-> **참고:**
-> - 최초 실행 시 Demucs(`htdemucs`), Chatterbox VC 또는 Seed-VC(`Plachta/Seed-VC`, `openai/whisper-small`, `funasr/campplus`, `nvidia/bigvgan_v2_22khz_80band_256x`)의 사전학습 가중치가 Hugging Face / PyTorch Hub에서 표준 로컬 캐시에 자동으로 다운로드됩니다.
-> - `backend/pipeline.py` 실행 시 `NUMBA_CACHE_DIR`이 임시 폴더(`<temp>/numba_cache`)로 자동 고정되므로, Windows PowerShell에서 별도 환경변수 설정 없이 바로 실행할 수 있습니다.
+> **Notes:**
+> - On first run, pretrained weights for Demucs (`htdemucs`), Chatterbox VC, or Seed-VC (`Plachta/Seed-VC`, `openai/whisper-small`, `funasr/campplus`, `nvidia/bigvgan_v2_22khz_80band_256x`) are downloaded automatically to your standard local Hugging Face / PyTorch cache.
+> - Both `backend/pipeline.py` and `backend/server.py` automatically configure `NUMBA_CACHE_DIR` to `<temp>/numba_cache`, so Windows PowerShell users can run them directly without setting extra environment variables.
 
 ---
 
-## 실행 방법 (CLI)
+## Usage — Web UI (ToneKeeper Studio)
 
-1. 변환할 원본 비디오를 `workspace/input/`에 넣습니다. (예: `workspace/input/scene01.mp4`)
-2. 타겟 화자의 깨끗한 레퍼런스 음성(5~15초 내외 권장)을 `workspace/reference/`에 넣습니다. (예: `workspace/reference/target_voice.wav`)
-3. 파이프라인을 실행합니다.
+Run the lightweight local web studio using Python only (no Node.js required):
 
-### 기본 실행 (`Chatterbox VC`)
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\python.exe backend/server.py
+```
+
+**macOS / Linux:**
+```bash
+python backend/server.py
+```
+
+Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser:
+- Switch between **Korean (`KO`)** and **English (`EN`)** anytime in the top header (persisted in `localStorage`).
+- Drag & drop your source video and reference voice audio with instant preview/playback.
+- Select **Seed-VC** (default, high-quality DiT diffusion) or **Chatterbox VC**, adjust **Diffusion Steps (`10–30`)**, and choose compute device (`auto` / `cuda` / `mps` / `cpu`).
+- Monitor real-time stage progress and live logs, then compare **Before / After** videos side-by-side (with synchronized playback & audio focus toggle) or via A/B tabs, and download the result.
+
+---
+
+## Usage — CLI
+
+1. Place your source video in `workspace/input/` (e.g., `workspace/input/scene01.mp4`).
+2. Place a clean 5–15 second reference voice clip in `workspace/reference/` (e.g., `workspace/reference/target_voice.wav`).
+3. Run the CLI pipeline:
+
+### Seed-VC (High Quality, `--converter seedvc`)
+
+- **High Quality (default 25 steps, 25–30 recommended):**
+  ```powershell
+  .\.venv\Scripts\python.exe backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc.mp4 --converter seedvc --diffusion-steps 25
+  ```
+- **Fast CPU Test (10–15 steps recommended):**
+  ```powershell
+  .\.venv\Scripts\python.exe backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc_fast.mp4 --converter seedvc --device cpu --diffusion-steps 12
+  ```
+
+### Chatterbox VC (Default CLI Engine)
 
 ```bash
 python backend/pipeline.py \
   --video workspace/input/scene01.mp4 \
   --ref workspace/reference/target_voice.wav \
-  --output workspace/output/scene01_converted.mp4
+  --output workspace/output/scene01_chatterbox.mp4
 ```
 
-**Windows (PowerShell 한 줄 실행):**
-```powershell
-python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_converted.mp4
-```
+### CLI Options
 
-### 고품질 변환 (`Seed-VC`, `--converter seedvc`)
-
-- **기본/고품질 (25~30 스텝 권장):**
-  ```powershell
-  python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc.mp4 --converter seedvc --diffusion-steps 25
-  ```
-- **CPU 빠른 테스트 (10~15 스텝 권장):**
-  ```powershell
-  python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc_fast.mp4 --converter seedvc --device cpu --diffusion-steps 12
-  ```
-
-### 주요 선택 옵션
-
-| 옵션 | 기본값 | 설명 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `--video` | (필수) | 입력 비디오 파일 경로 |
-| `--ref` | (필수) | 타겟 목소리 레퍼런스 `.wav` 파일 경로 |
-| `--output` | (필수) | 최종 출력 비디오 파일 경로 (`.mp4`, `.mkv`, `.mov` 등) |
-| `--device` | `auto` | 연산 디바이스 지정 (`auto`, `cuda`, `mps`, `cpu`). `auto`는 `cuda -> mps -> cpu` 순으로 자동 선택 |
-| `--converter` | `chatterbox` | 사용할 Voice Conversion 엔진 (`chatterbox`, `seedvc`) |
-| `--diffusion-steps` | `25` | `seedvc` 전용 Diffusion 스텝 수 (CPU 빠른 테스트: `10~15`, 고품질: `25~30`) |
-| `--demucs-model` | `htdemucs` | 보컬 분리에 사용할 Demucs 모델 |
-| `--vocal-gain-db` | `0.0` | LUFS 정규화 이후 보컬 음량 미세 조정(dB) |
-| `--work-dir` | 임시 폴더 | 중간 산출물(`vocals.wav`, `no_vocals.wav`, 변환 보컬 등)을 저장할 경로 |
-| `--keep-temp` | `False` | 자동 생성된 임시 중간 파일을 삭제하지 않고 보존 |
-| `--verbose` | `False` | 디버그 레벨 상세 로그 출력 |
+| `--video` | (required) | Path to the input video file |
+| `--ref` | (required) | Path to the target speaker reference `.wav` file |
+| `--output` | (required) | Output path for the final muxed video (`.mp4`, `.mkv`, `.mov`, etc.) |
+| `--device` | `auto` | Compute device (`auto`, `cuda`, `mps`, `cpu`). `auto` selects `cuda -> mps -> cpu` |
+| `--converter` | `chatterbox` | Voice conversion engine (`chatterbox` or `seedvc`) |
+| `--diffusion-steps` | `25` | Diffusion steps for `seedvc` (`10–15` for fast CPU testing, `25–30` for high quality) |
+| `--demucs-model` | `htdemucs` | Demucs pretrained model for vocal separation |
+| `--vocal-gain-db` | `0.0` | Optional vocal gain trim (dB) applied after LUFS normalization |
+| `--work-dir` | temp dir | Optional directory to keep intermediate WAV stems |
+| `--keep-temp` | `False` | Preserve auto-generated temporary intermediate files for debugging |
+| `--verbose` | `False` | Enable debug-level logging |
 
 ---
 
-## 확장 가이드 (RVC, OpenVoice 등 다른 VC 모델 추가)
+## Extending with Custom VC Engines
 
-`backend/core/converter.py`의 `BaseVoiceConverter` 추상 클래스를 상속해 `load_model()`과 `convert()`를 구현한 뒤 `CONVERTER_REGISTRY`에 등록하면 파이프라인 코드 수정 없이 `--converter <이름>`으로 바로 전환할 수 있습니다.
+Subclass `BaseVoiceConverter` in `backend/core/converter.py`, implement `load_model()` and `convert()`, and register your adapter in `CONVERTER_REGISTRY` to use it immediately via `--converter <name>`:
 
 ```python
 from backend.core.converter import BaseVoiceConverter, CONVERTER_REGISTRY
