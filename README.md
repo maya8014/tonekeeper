@@ -19,7 +19,8 @@ AI로 생성한 비디오 클립에서 배경음(BGM, 효과음)은 그대로 �
 vocals.wav           no_vocals.wav (배경음 유지)
   │                        │
   ▼  3. converter.py       │
-Chatterbox VC (+ ref.wav)  │
+Chatterbox VC / Seed-VC    │
+  (+ ref.wav)              │
   │                        │
   ▼                        │
 converted_vocals.wav       │
@@ -44,9 +45,11 @@ tonekeeper/
 │   │   ├── device.py       # PyTorch 디바이스 자동 감지 (cuda -> mps -> cpu)
 │   │   ├── media.py        # FFmpeg 오디오 추출(44.1kHz WAV) 및 비디오 무손실 병합
 │   │   ├── separator.py    # Demucs (htdemucs) 보컬 / 배경음 분리
-│   │   ├── converter.py    # BaseVoiceConverter 추상 클래스 + Chatterbox VC 구현체
+│   │   ├── converter.py    # BaseVoiceConverter + Chatterbox VC / Seed-VC 구현체
 │   │   └── mixer.py        # soundfile + pyloudnorm 기반 LUFS 정규화 및 믹싱
-│   ├── pipeline.py         # CLI 진입점 (--video, --ref, --output)
+│   ├── third_party/
+│   │   └── seed_vc/        # Plachtaa/seed-vc 최소 추론 모듈 (DiT, CAM++, BigVGAN)
+│   ├── pipeline.py         # CLI 진입점 (--video, --ref, --output, --converter 등)
 │   └── requirements.txt    # 파이썬 의존성 목록
 ├── workspace/
 │   ├── input/              # 원본 AI 비디오 클립 저장 폴더
@@ -106,7 +109,9 @@ python -m pip install --upgrade pip
 pip install -r backend/requirements.txt
 ```
 
-> **참고:** 최초 실행 시 Demucs(`htdemucs`)와 Chatterbox VC의 사전학습 모델 가중치가 Hugging Face / PyTorch Hub에서 자동으로 로컬 캐시에 다운로드됩니다.
+> **참고:**
+> - 최초 실행 시 Demucs(`htdemucs`), Chatterbox VC 또는 Seed-VC(`Plachta/Seed-VC`, `openai/whisper-small`, `funasr/campplus`, `nvidia/bigvgan_v2_22khz_80band_256x`)의 사전학습 가중치가 Hugging Face / PyTorch Hub에서 표준 로컬 캐시에 자동으로 다운로드됩니다.
+> - `backend/pipeline.py` 실행 시 `NUMBA_CACHE_DIR`이 임시 폴더(`<temp>/numba_cache`)로 자동 고정되므로, Windows PowerShell에서 별도 환경변수 설정 없이 바로 실행할 수 있습니다.
 
 ---
 
@@ -116,7 +121,7 @@ pip install -r backend/requirements.txt
 2. 타겟 화자의 깨끗한 레퍼런스 음성(5~15초 내외 권장)을 `workspace/reference/`에 넣습니다. (예: `workspace/reference/target_voice.wav`)
 3. 파이프라인을 실행합니다.
 
-### 기본 실행
+### 기본 실행 (`Chatterbox VC`)
 
 ```bash
 python backend/pipeline.py \
@@ -130,6 +135,17 @@ python backend/pipeline.py \
 python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_converted.mp4
 ```
 
+### 고품질 변환 (`Seed-VC`, `--converter seedvc`)
+
+- **기본/고품질 (25~30 스텝 권장):**
+  ```powershell
+  python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc.mp4 --converter seedvc --diffusion-steps 25
+  ```
+- **CPU 빠른 테스트 (10~15 스텝 권장):**
+  ```powershell
+  python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc_fast.mp4 --converter seedvc --device cpu --diffusion-steps 12
+  ```
+
 ### 주요 선택 옵션
 
 | 옵션 | 기본값 | 설명 |
@@ -138,7 +154,8 @@ python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/r
 | `--ref` | (필수) | 타겟 목소리 레퍼런스 `.wav` 파일 경로 |
 | `--output` | (필수) | 최종 출력 비디오 파일 경로 (`.mp4`, `.mkv`, `.mov` 등) |
 | `--device` | `auto` | 연산 디바이스 지정 (`auto`, `cuda`, `mps`, `cpu`). `auto`는 `cuda -> mps -> cpu` 순으로 자동 선택 |
-| `--converter` | `chatterbox` | 사용할 Voice Conversion 엔진 이름 |
+| `--converter` | `chatterbox` | 사용할 Voice Conversion 엔진 (`chatterbox`, `seedvc`) |
+| `--diffusion-steps` | `25` | `seedvc` 전용 Diffusion 스텝 수 (CPU 빠른 테스트: `10~15`, 고품질: `25~30`) |
 | `--demucs-model` | `htdemucs` | 보컬 분리에 사용할 Demucs 모델 |
 | `--vocal-gain-db` | `0.0` | LUFS 정규화 이후 보컬 음량 미세 조정(dB) |
 | `--work-dir` | 임시 폴더 | 중간 산출물(`vocals.wav`, `no_vocals.wav`, 변환 보컬 등)을 저장할 경로 |
@@ -147,19 +164,19 @@ python backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/r
 
 ---
 
-## 확장 가이드 (Seed-VC, RVC 등 다른 VC 모델 교체)
+## 확장 가이드 (RVC, OpenVoice 등 다른 VC 모델 추가)
 
 `backend/core/converter.py`의 `BaseVoiceConverter` 추상 클래스를 상속해 `load_model()`과 `convert()`를 구현한 뒤 `CONVERTER_REGISTRY`에 등록하면 파이프라인 코드 수정 없이 `--converter <이름>`으로 바로 전환할 수 있습니다.
 
 ```python
 from backend.core.converter import BaseVoiceConverter, CONVERTER_REGISTRY
 
-class SeedVCConverter(BaseVoiceConverter):
+class CustomVoiceConverter(BaseVoiceConverter):
     def load_model(self) -> None:
         ...
 
     def convert(self, source_audio_path, reference_audio_path, output_audio_path):
         ...
 
-CONVERTER_REGISTRY["seed-vc"] = SeedVCConverter
+CONVERTER_REGISTRY["custom"] = CustomVoiceConverter
 ```

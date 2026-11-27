@@ -3,7 +3,7 @@
 End-to-end local voice tone conversion pipeline for AI-generated videos:
 1. Extract 44.1kHz WAV audio from source video (FFmpeg)
 2. Separate vocals and background stems (Demucs htdemucs)
-3. Convert vocal tone to match reference audio (Chatterbox VC via BaseVoiceConverter)
+3. Convert vocal tone to match reference audio (Chatterbox VC or Seed-VC via BaseVoiceConverter)
 4. LUFS-normalize converted vocals, mix with background, and losslessly mux back into video
 """
 
@@ -11,11 +11,22 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import shutil
 import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
+
+# Permanently configure NUMBA_CACHE_DIR before importing any audio/ML modules (librosa/numba)
+_NUMBA_CACHE_DIR = Path(
+    os.environ.setdefault(
+        "NUMBA_CACHE_DIR",
+        str(Path(tempfile.gettempdir()) / "numba_cache"),
+    )
+)
+_NUMBA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 # Support both `python backend/pipeline.py` and `python -m backend.pipeline`
 if __package__ in (None, ""):
@@ -43,6 +54,7 @@ def run_pipeline(
     *,
     device: str = "auto",
     converter_engine: str = "chatterbox",
+    diffusion_steps: int = 25,
     demucs_model: str = "htdemucs",
     vocal_gain_db: float = 0.0,
     work_dir: str | Path | None = None,
@@ -55,7 +67,8 @@ def run_pipeline(
         reference_audio_path: Reference `.wav` voice sample for target speaker tone.
         output_video_path: Destination path for the final muxed video.
         device: Compute device ("auto", "cuda", "mps", or "cpu").
-        converter_engine: Registered voice converter key (default: "chatterbox").
+        converter_engine: Registered voice converter key ("chatterbox" or "seedvc").
+        diffusion_steps: Number of diffusion steps for diffusion-based engines like Seed-VC.
         demucs_model: Demucs model name for vocal separation (default: "htdemucs").
         vocal_gain_db: Optional extra vocal gain offset in dB after LUFS matching.
         work_dir: Optional directory for intermediate artifacts.
@@ -79,6 +92,10 @@ def run_pipeline(
     if not ref_audio.is_file():
         raise FileNotFoundError(f"Reference audio not found: {ref_audio}")
 
+    engine_key = converter_engine.lower()
+    if diffusion_steps < 1:
+        raise ValueError(f"--diffusion-steps must be >= 1, got {diffusion_steps}")
+
     pipeline_start = time.perf_counter()
     resolved_device = get_best_device(device)
 
@@ -88,7 +105,9 @@ def run_pipeline(
     logger.info("  Reference Voice : %s", ref_audio)
     logger.info("  Output Video    : %s", dst_video)
     logger.info("  Compute Device  : %s", resolved_device)
-    logger.info("  VC Engine       : %s", converter_engine)
+    logger.info("  VC Engine       : %s", engine_key)
+    if engine_key == "seedvc":
+        logger.info("  Diffusion Steps : %d", diffusion_steps)
     logger.info("=" * 68)
 
     created_temp_dir = work_dir is None
@@ -128,11 +147,18 @@ def run_pipeline(
         logger.info("[2/4] 보컬 / 배경음 분리 완료 (%.2fs)", time.perf_counter() - t0)
 
         # ------------------------------------------------------------------
-        # Stage 3: Zero-shot Voice Conversion (Chatterbox VC)
+        # Stage 3: Zero-shot Voice Conversion (Chatterbox VC / Seed-VC)
         # ------------------------------------------------------------------
         t0 = time.perf_counter()
-        logger.info("[3/4] 목소리 톤 변환 시작 (Engine: %s)...", converter_engine)
-        converter = create_converter(engine=converter_engine, device=resolved_device)
+        logger.info("[3/4] 목소리 톤 변환 시작 (Engine: %s)...", engine_key)
+        converter_kwargs: dict[str, Any] = {}
+        if engine_key == "seedvc":
+            converter_kwargs["diffusion_steps"] = diffusion_steps
+        converter = create_converter(
+            engine=engine_key,
+            device=resolved_device,
+            **converter_kwargs,
+        )
         converted_vocals = converter.convert(
             source_audio_path=stems.vocals_path,
             reference_audio_path=ref_audio,
@@ -210,7 +236,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--converter",
         default="chatterbox",
-        help="Voice conversion engine to use (default: chatterbox).",
+        help="Voice conversion engine to use (default: chatterbox; available: chatterbox, seedvc).",
+    )
+    parser.add_argument(
+        "--diffusion-steps",
+        default=25,
+        type=int,
+        help=(
+            "Diffusion steps for Seed-VC (default: 25; "
+            "recommended 10-15 for fast CPU testing, 25-30 for higher quality)."
+        ),
     )
     parser.add_argument(
         "--demucs-model",
@@ -255,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             output_video_path=args.output,
             device=args.device,
             converter_engine=args.converter,
+            diffusion_steps=args.diffusion_steps,
             demucs_model=args.demucs_model,
             vocal_gain_db=args.vocal_gain_db,
             work_dir=args.work_dir,
