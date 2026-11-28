@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ToneKeeper Studio — AI Voice Tone Consistency</title>
+  <title>ToneKeeper Studio — Keep your characters sounding like themselves.</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -17,8 +17,11 @@
           </svg>
         </div>
         <div>
-          <h1>ToneKeeper <span class="accent-text">Studio</span></h1>
-          <p class="brand-subtitle" data-i18n="brandSubtitle">로컬 AI 비디오 목소리 톤 일관화 스튜디오</p>
+          <div class="brand-title-row">
+            <h1>ToneKeeper <span class="accent-text">Studio</span></h1>
+            <span class="version-pill">v0.1.0 Alpha</span>
+          </div>
+          <p class="brand-subtitle" data-i18n="brandSubtitle">Keep your characters sounding like themselves.</p>
         </div>
       </div>
 
@@ -36,308 +39,581 @@
       </div>
     </header>
 
+    <!-- Top Feature Navigation Tabs -->
+    <nav class="studio-tabs" role="tablist" data-i18n-aria="ariaMainTabs" aria-label="ToneKeeper Studio 기능 탭">
+      <button
+        type="button"
+        id="tab-btn-convert"
+        class="studio-tab is-active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="tab-panel-convert"
+        data-tab="convert"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 12h3l2-6 4 12 3-8 2 2h2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-i18n="tabConvert">음성 변환 (Voice Conversion)</span>
+      </button>
+
+      <button
+        type="button"
+        id="tab-btn-extract"
+        class="studio-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="tab-panel-extract"
+        data-tab="extract"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" />
+          <path d="M19 11a7 7 0 0 1-14 0M12 18v3M8 21h8" stroke-linecap="round" />
+        </svg>
+        <span data-i18n="tabExtract">음성 추출 (Audio / Vocal Extractor)</span>
+      </button>
+    </nav>
+
     <main class="studio-main">
-      <!-- Top Workspace: Upload + Settings -->
-      <section class="panel-grid">
-        <!-- Upload Card -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 data-i18n="sectionInputTitle">1. 미디어 입력</h2>
-              <p class="card-desc" data-i18n="sectionInputDesc">원본 비디오와 목표 화자의 레퍼런스 음성을 올려주세요.</p>
+      <!-- =================================================================
+           TAB 1: Voice Conversion
+           ================================================================= -->
+      <div id="tab-panel-convert" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-convert">
+        <!-- Top Workspace: Upload + Settings -->
+        <section class="panel-grid">
+          <!-- Upload Card -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 data-i18n="sectionInputTitle">1. 미디어 입력</h2>
+                <p class="card-desc" data-i18n="sectionInputDesc">원본 비디오와 목표 화자의 레퍼런스 음성을 올려주세요.</p>
+              </div>
+            </div>
+
+            <div class="upload-grid">
+              <!-- Source Video Dropzone -->
+              <div class="upload-block">
+                <div class="upload-label-row">
+                  <span class="field-label" data-i18n="labelSourceVideo">입력 비디오</span>
+                  <button type="button" id="clear-video-btn" class="text-btn hidden" data-i18n="btnRemove">제거</button>
+                </div>
+                <div
+                  id="video-dropzone"
+                  class="dropzone"
+                  tabindex="0"
+                  role="button"
+                  data-i18n-aria="ariaVideoDropzone"
+                  aria-label="입력 비디오 파일 선택 또는 드래그 앤 드롭"
+                >
+                  <input
+                    id="video-input"
+                    type="file"
+                    accept="video/*,.mp4,.mov,.mkv,.webm,.avi"
+                    class="sr-only"
+                  />
+                  <div id="video-placeholder" class="dropzone-placeholder">
+                    <div class="drop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <rect x="3" y="5" width="14" height="14" rx="2.5" />
+                        <path d="M17 10l4-2.5v9L17 14v-4z" />
+                      </svg>
+                    </div>
+                    <p class="drop-title" data-i18n="dropVideoTitle">비디오를 드래그하거나 클릭</p>
+                    <p class="drop-hint" data-i18n="dropVideoHint">MP4, MOV, MKV, WEBM</p>
+                  </div>
+
+                  <div id="video-preview-wrap" class="preview-wrap hidden">
+                    <video id="video-preview" controls playsinline muted></video>
+                    <div class="file-meta">
+                      <span id="video-filename" class="file-name"></span>
+                      <span id="video-filesize" class="file-size"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Reference Audio Dropzone -->
+              <div class="upload-block">
+                <div class="upload-label-row">
+                  <span class="field-label" data-i18n="labelRefAudio">레퍼런스 음성</span>
+                  <button type="button" id="clear-ref-btn" class="text-btn hidden" data-i18n="btnRemove">제거</button>
+                </div>
+                <div
+                  id="ref-dropzone"
+                  class="dropzone"
+                  tabindex="0"
+                  role="button"
+                  data-i18n-aria="ariaRefDropzone"
+                  aria-label="레퍼런스 음성 파일 선택 또는 드래그 앤 드롭"
+                >
+                  <input
+                    id="ref-input"
+                    type="file"
+                    accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg"
+                    class="sr-only"
+                  />
+                  <div id="ref-placeholder" class="dropzone-placeholder">
+                    <div class="drop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" />
+                        <path d="M19 11a7 7 0 0 1-14 0M12 18v3M8 21h8" stroke-linecap="round" />
+                      </svg>
+                    </div>
+                    <p class="drop-title" data-i18n="dropRefTitle">레퍼런스 음성을 드래그하거나 클릭</p>
+                    <p class="drop-hint" data-i18n="dropRefHint">WAV 권장 (5~15초 깨끗한 음성)</p>
+                  </div>
+
+                  <div id="ref-preview-wrap" class="preview-wrap preview-wrap--audio hidden">
+                    <div class="audio-badge" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M3 12h3l2-6 4 12 3-8 2 2h4" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <audio id="ref-preview" controls></audio>
+                    <div class="file-meta">
+                      <span id="ref-filename" class="file-name"></span>
+                      <span id="ref-filesize" class="file-size"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="upload-grid">
-            <!-- Source Video Dropzone -->
+          <!-- Settings Card -->
+          <div class="card settings-card">
+            <div class="card-header">
+              <div>
+                <h2 data-i18n="sectionSettingsTitle">2. 변환 설정</h2>
+                <p class="card-desc" data-i18n="sectionSettingsDesc">음성 변환 엔진과 품질 파라미터를 조절하세요.</p>
+              </div>
+            </div>
+
+            <form id="convert-form" class="settings-form">
+              <!-- Engine Selection -->
+              <div class="form-group">
+                <span class="field-label" data-i18n="labelEngine">Voice Conversion 엔진</span>
+                <div class="engine-selector" role="radiogroup" data-i18n-aria="labelEngine" aria-label="Voice Conversion 엔진">
+                  <label class="engine-option">
+                    <input type="radio" name="converter" value="seedvc" checked />
+                    <div class="engine-card">
+                      <div class="engine-title-row">
+                        <strong>Seed-VC</strong>
+                        <span class="tag tag--recommended" data-i18n="tagRecommended">권장</span>
+                      </div>
+                      <p data-i18n="engineSeedvcDesc">DiT Diffusion 기반 고품질 화자 톤 변환</p>
+                    </div>
+                  </label>
+
+                  <label class="engine-option">
+                    <input type="radio" name="converter" value="chatterbox" />
+                    <div class="engine-card">
+                      <div class="engine-title-row">
+                        <strong>Chatterbox VC</strong>
+                        <span class="tag" data-i18n="tagFast">경량</span>
+                      </div>
+                      <p data-i18n="engineChatterboxDesc">빠른 Zero-shot 음성 변환</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Diffusion Steps -->
+              <div id="steps-group" class="form-group">
+                <div class="slider-header">
+                  <label for="diffusion-steps" class="field-label" data-i18n="labelDiffusionSteps">Diffusion Steps</label>
+                  <span id="steps-value" class="value-chip">25 steps</span>
+                </div>
+                <input
+                  id="diffusion-steps"
+                  name="diffusion_steps"
+                  type="range"
+                  min="10"
+                  max="30"
+                  step="1"
+                  value="25"
+                />
+                <div class="preset-row">
+                  <button type="button" class="preset-chip" data-steps="12" data-i18n="presetFast">CPU 빠른 테스트 (12)</button>
+                  <button type="button" class="preset-chip" data-steps="20" data-i18n="presetBalanced">균형 (20)</button>
+                  <button type="button" class="preset-chip is-active" data-steps="25" data-i18n="presetHigh">고품질 (25)</button>
+                  <button type="button" class="preset-chip" data-steps="30" data-i18n="presetMax">최고 (30)</button>
+                </div>
+                <p id="steps-note" class="helper-text" data-i18n="stepsNoteSeedvc">
+                  CPU 빠른 테스트는 10~15, 고품질 결과는 25~30 스텝을 권장합니다.
+                </p>
+              </div>
+
+              <!-- Preprocessing & Separation Options -->
+              <div class="form-group">
+                <span class="field-label" data-i18n="labelPreprocessOptions">오디오 전처리 · 분리 옵션</span>
+                <div class="checkbox-stack">
+                  <label class="checkbox-card" for="clean-ref-checkbox">
+                    <input id="clean-ref-checkbox" name="clean_ref" type="checkbox" />
+                    <div class="checkbox-copy">
+                      <span class="checkbox-title" data-i18n="optCleanRefTitle">레퍼런스 배경음 자동 제거 (Clean Ref)</span>
+                      <span class="checkbox-desc" data-i18n="optCleanRefDesc">
+                        Demucs(htdemucs)로 레퍼런스 오디오의 배경음·잡음을 제거하고 순수 목소리만 사용합니다.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label class="checkbox-card" for="no-separate-checkbox">
+                    <input id="no-separate-checkbox" name="no_separate" type="checkbox" />
+                    <div class="checkbox-copy">
+                      <span class="checkbox-title" data-i18n="optNoSeparateTitle">보컬 분리 건너뛰기 (Skip Demucs)</span>
+                      <span class="checkbox-desc" data-i18n="optNoSeparateDesc">
+                        입력 영상의 Demucs 보컬 분리를 생략하고 전체 오디오를 변환합니다 (상업적 이용 시 Demucs 미사용).
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Compute Device -->
+              <div class="form-group">
+                <label for="device-select" class="field-label" data-i18n="labelDevice">연산 디바이스</label>
+                <select id="device-select" name="device" class="studio-select">
+                  <option value="auto" data-i18n="deviceAuto" selected>Auto (CUDA → MPS → CPU 자동 선택)</option>
+                  <option value="cuda" data-i18n="deviceCuda">CUDA (NVIDIA GPU)</option>
+                  <option value="mps" data-i18n="deviceMps">MPS (Apple Silicon)</option>
+                  <option value="cpu" data-i18n="deviceCpu">CPU</option>
+                </select>
+              </div>
+
+              <div id="form-error" class="alert alert--error hidden" role="alert"></div>
+
+              <button id="submit-btn" type="submit" class="primary-btn" disabled>
+                <span class="btn-spinner hidden" aria-hidden="true"></span>
+                <span id="submit-btn-text" data-i18n="btnStart">음성 톤 변환 시작</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Progress & Live Log Panel -->
+        <section id="progress-section" class="card progress-card hidden" aria-live="polite">
+          <div class="progress-header">
+            <div class="progress-title-group">
+              <span id="job-status-badge" class="status-badge status-badge--queued" data-i18n="statusQueued">대기 중</span>
+              <h2 id="stage-message" data-i18n="stagePreparing">작업을 준비하는 중...</h2>
+            </div>
+            <div class="progress-stats">
+              <span id="job-id-label" class="mono-pill"></span>
+              <span id="elapsed-label" class="mono-pill">0.0s</span>
+            </div>
+          </div>
+
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+
+          <ol class="stage-stepper">
+            <li class="stage-step" data-stage="1">
+              <span class="step-index">1</span>
+              <span class="step-label" data-i18n="step1">오디오 추출</span>
+            </li>
+            <li class="stage-step" data-stage="2">
+              <span class="step-index">2</span>
+              <span class="step-label" data-i18n="step2">보컬 분리</span>
+            </li>
+            <li class="stage-step" data-stage="3">
+              <span class="step-index">3</span>
+              <span class="step-label" data-i18n="step3">목소리 톤 변환</span>
+            </li>
+            <li class="stage-step" data-stage="4">
+              <span class="step-index">4</span>
+              <span class="step-label" data-i18n="step4">LUFS 믹싱 · 병합</span>
+            </li>
+          </ol>
+
+          <div id="job-error-banner" class="alert alert--error hidden" role="alert"></div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span data-i18n="logTitle">실시간 파이프라인 로그</span>
+              <div class="log-actions">
+                <label class="toggle-inline">
+                  <input id="autoscroll-toggle" type="checkbox" checked />
+                  <span data-i18n="logAutoScroll">자동 스크롤</span>
+                </label>
+                <button type="button" id="copy-logs-btn" class="ghost-btn ghost-btn--sm" data-i18n="btnCopyLogs">로그 복사</button>
+              </div>
+            </div>
+            <pre id="log-output" class="log-output" data-i18n="logWaiting">로그 대기 중...</pre>
+          </div>
+        </section>
+
+        <!-- Before / After Comparison Studio -->
+        <section id="result-section" class="card result-card hidden">
+          <div class="result-header">
+            <div>
+              <h2 data-i18n="sectionResultTitle">3. Before / After 비교 및 다운로드</h2>
+              <p class="card-desc" data-i18n="sectionResultDesc">원본 영상과 톤 변환 결과를 바로 재생해 비교해 보세요.</p>
+            </div>
+
+            <div class="result-controls">
+              <div class="segmented-control" role="tablist" data-i18n-aria="ariaCompareMode" aria-label="비교 보기 방식">
+                <button type="button" id="view-side-btn" class="seg-btn is-active" role="tab" aria-selected="true" data-i18n="viewSideBySide">
+                  나란히 비교
+                </button>
+                <button type="button" id="view-tab-btn" class="seg-btn" role="tab" aria-selected="false" data-i18n="viewTabSwitch">
+                  탭 전환
+                </button>
+              </div>
+              <a id="download-btn" class="primary-btn primary-btn--compact" href="#" download data-i18n="btnDownload">
+                결과 영상 다운로드
+              </a>
+            </div>
+          </div>
+
+          <!-- Sync Playback Toolbar (Side-by-Side mode) -->
+          <div id="sync-toolbar" class="sync-toolbar">
+            <div class="sync-buttons">
+              <button type="button" id="sync-play-btn" class="ghost-btn" data-i18n="btnSyncPlay">동기화 재생</button>
+              <button type="button" id="sync-pause-btn" class="ghost-btn" data-i18n="btnPause">일시정지</button>
+              <button type="button" id="sync-restart-btn" class="ghost-btn" data-i18n="btnRestart">처음으로</button>
+            </div>
+            <div class="audio-focus-group">
+              <span class="audio-focus-label" data-i18n="labelAudioFocus">오디오 포커스:</span>
+              <button type="button" id="focus-before-btn" class="focus-btn" data-i18n="focusOriginal">원본 소리</button>
+              <button type="button" id="focus-after-btn" class="focus-btn is-active" data-i18n="focusConverted">변환 소리</button>
+            </div>
+          </div>
+
+          <!-- Single-View Switcher (Tab mode) -->
+          <div id="ab-tab-bar" class="ab-tab-bar hidden">
+            <button type="button" id="ab-show-before" class="ab-tab-btn" data-i18n="tabBefore">Before (원본)</button>
+            <button type="button" id="ab-show-after" class="ab-tab-btn is-active" data-i18n="tabAfter">After (변환 결과)</button>
+          </div>
+
+          <div id="compare-grid" class="compare-grid">
+            <article id="before-card" class="video-card">
+              <div class="video-card-header">
+                <span class="video-badge video-badge--before" data-i18n="badgeBefore">BEFORE · 원본</span>
+                <span id="before-meta" class="video-meta-text"></span>
+              </div>
+              <video id="before-video" controls playsinline></video>
+            </article>
+
+            <article id="after-card" class="video-card">
+              <div class="video-card-header">
+                <span class="video-badge video-badge--after" data-i18n="badgeAfter">AFTER · 변환 완료</span>
+                <span id="after-meta" class="video-meta-text"></span>
+              </div>
+              <video id="after-video" controls playsinline></video>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================
+           TAB 2: Audio / Vocal Extractor
+           ================================================================= -->
+      <div id="tab-panel-extract" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-extract">
+        <section class="panel-grid">
+          <!-- Extract Media Upload Card -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 data-i18n="extractInputTitle">1. 영상 업로드</h2>
+                <p class="card-desc" data-i18n="extractInputDesc">음성 또는 순수 보컬을 추출할 영상(또는 오디오) 파일을 올려주세요.</p>
+              </div>
+            </div>
+
             <div class="upload-block">
               <div class="upload-label-row">
-                <span class="field-label" data-i18n="labelSourceVideo">입력 비디오</span>
-                <button type="button" id="clear-video-btn" class="text-btn hidden" data-i18n="btnRemove">제거</button>
+                <span class="field-label" data-i18n="extractLabelMedia">입력 영상 / 오디오</span>
+                <button type="button" id="clear-extract-btn" class="text-btn hidden" data-i18n="btnRemove">제거</button>
               </div>
               <div
-                id="video-dropzone"
-                class="dropzone"
+                id="extract-dropzone"
+                class="dropzone dropzone--tall"
                 tabindex="0"
                 role="button"
-                data-i18n-aria="ariaVideoDropzone"
-                aria-label="입력 비디오 파일 선택 또는 드래그 앤 드롭"
+                data-i18n-aria="ariaExtractDropzone"
+                aria-label="음성 추출할 영상 파일 선택 또는 드래그 앤 드롭"
               >
                 <input
-                  id="video-input"
+                  id="extract-input"
                   type="file"
-                  accept="video/*,.mp4,.mov,.mkv,.webm"
+                  accept="video/*,audio/*,.mp4,.mov,.mkv,.webm,.avi,.wav,.mp3,.flac,.m4a,.ogg"
                   class="sr-only"
                 />
-                <div id="video-placeholder" class="dropzone-placeholder">
+                <div id="extract-placeholder" class="dropzone-placeholder">
                   <div class="drop-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                       <rect x="3" y="5" width="14" height="14" rx="2.5" />
                       <path d="M17 10l4-2.5v9L17 14v-4z" />
                     </svg>
                   </div>
-                  <p class="drop-title" data-i18n="dropVideoTitle">비디오를 드래그하거나 클릭</p>
-                  <p class="drop-hint" data-i18n="dropVideoHint">MP4, MOV, MKV, WEBM</p>
+                  <p class="drop-title" data-i18n="extractDropTitle">영상 또는 오디오 파일을 드래그하거나 클릭</p>
+                  <p class="drop-hint" data-i18n="extractDropHint">MP4, MOV, MKV, WEBM, WAV, MP3, M4A 등 지원</p>
                 </div>
 
-                <div id="video-preview-wrap" class="preview-wrap hidden">
-                  <video id="video-preview" controls playsinline muted></video>
+                <div id="extract-preview-wrap" class="preview-wrap hidden">
+                  <video id="extract-video-preview" class="hidden" controls playsinline muted></video>
+                  <audio id="extract-audio-preview" class="hidden" controls></audio>
                   <div class="file-meta">
-                    <span id="video-filename" class="file-name"></span>
-                    <span id="video-filesize" class="file-size"></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Reference Audio Dropzone -->
-            <div class="upload-block">
-              <div class="upload-label-row">
-                <span class="field-label" data-i18n="labelRefAudio">레퍼런스 음성</span>
-                <button type="button" id="clear-ref-btn" class="text-btn hidden" data-i18n="btnRemove">제거</button>
-              </div>
-              <div
-                id="ref-dropzone"
-                class="dropzone"
-                tabindex="0"
-                role="button"
-                data-i18n-aria="ariaRefDropzone"
-                aria-label="레퍼런스 음성 파일 선택 또는 드래그 앤 드롭"
-              >
-                <input
-                  id="ref-input"
-                  type="file"
-                  accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg"
-                  class="sr-only"
-                />
-                <div id="ref-placeholder" class="dropzone-placeholder">
-                  <div class="drop-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-                      <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" />
-                      <path d="M19 11a7 7 0 0 1-14 0M12 18v3M8 21h8" stroke-linecap="round" />
-                    </svg>
-                  </div>
-                  <p class="drop-title" data-i18n="dropRefTitle">레퍼런스 음성을 드래그하거나 클릭</p>
-                  <p class="drop-hint" data-i18n="dropRefHint">WAV 권장 (5~15초 깨끗한 음성)</p>
-                </div>
-
-                <div id="ref-preview-wrap" class="preview-wrap preview-wrap--audio hidden">
-                  <div class="audio-badge" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M3 12h3l2-6 4 12 3-8 2 2h4" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </div>
-                  <audio id="ref-preview" controls></audio>
-                  <div class="file-meta">
-                    <span id="ref-filename" class="file-name"></span>
-                    <span id="ref-filesize" class="file-size"></span>
+                    <span id="extract-filename" class="file-name"></span>
+                    <span id="extract-filesize" class="file-size"></span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Settings Card -->
-        <div class="card settings-card">
-          <div class="card-header">
+          <!-- Extract Options Card -->
+          <div class="card settings-card">
+            <div class="card-header">
+              <div>
+                <h2 data-i18n="extractSettingsTitle">2. 추출 모드 설정</h2>
+                <p class="card-desc" data-i18n="extractSettingsDesc">전체 오디오(WAV) 또는 레퍼런스용 순수 보컬 추출을 선택하세요.</p>
+              </div>
+            </div>
+
+            <form id="extract-form" class="settings-form">
+              <div class="form-group">
+                <span class="field-label" data-i18n="extractLabelMode">추출 모드</span>
+                <div class="mode-selector" role="radiogroup" data-i18n-aria="extractLabelMode" aria-label="추출 모드">
+                  <label class="engine-option">
+                    <input type="radio" name="extract_mode" value="audio" checked />
+                    <div class="engine-card">
+                      <div class="engine-title-row">
+                        <strong data-i18n="extractModeAudioTitle">전체 오디오 (WAV)</strong>
+                        <span class="tag" data-i18n="tagFast">빠름</span>
+                      </div>
+                      <p data-i18n="extractModeAudioDesc">FFmpeg로 영상의 전체 사운드를 44.1kHz 무손실 WAV로 즉시 추출합니다.</p>
+                    </div>
+                  </label>
+
+                  <label class="engine-option">
+                    <input type="radio" name="extract_mode" value="vocals" />
+                    <div class="engine-card">
+                      <div class="engine-title-row">
+                        <strong data-i18n="extractModeVocalsTitle">순수 목소리만 (레퍼런스용, Demucs)</strong>
+                        <span class="tag tag--recommended" data-i18n="tagRefReady">레퍼런스 권장</span>
+                      </div>
+                      <p data-i18n="extractModeVocalsDesc">Demucs(htdemucs)로 배경음악·효과음을 제거하고 순수 보컬만 추출합니다.</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Extract Compute Device -->
+              <div id="extract-device-group" class="form-group is-disabled">
+                <label for="extract-device-select" class="field-label" data-i18n="labelDevice">연산 디바이스</label>
+                <select id="extract-device-select" name="device" class="studio-select">
+                  <option value="auto" data-i18n="deviceAuto" selected>Auto (CUDA → MPS → CPU 자동 선택)</option>
+                  <option value="cuda" data-i18n="deviceCuda">CUDA (NVIDIA GPU)</option>
+                  <option value="mps" data-i18n="deviceMps">MPS (Apple Silicon)</option>
+                  <option value="cpu" data-i18n="deviceCpu">CPU</option>
+                </select>
+                <p id="extract-device-note" class="helper-text" data-i18n="extractDeviceNoteAudio">
+                  전체 오디오(WAV) 추출은 FFmpeg로 빠르게 처리되며 별도 GPU 디바이스를 사용하지 않습니다.
+                </p>
+              </div>
+
+              <div id="extract-form-error" class="alert alert--error hidden" role="alert"></div>
+
+              <button id="extract-submit-btn" type="submit" class="primary-btn" disabled>
+                <span class="btn-spinner hidden" aria-hidden="true"></span>
+                <span id="extract-submit-btn-text" data-i18n="btnExtractStart">음성 추출 시작</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Extract Progress & Live Log Panel -->
+        <section id="extract-progress-section" class="card progress-card hidden" aria-live="polite">
+          <div class="progress-header">
+            <div class="progress-title-group">
+              <span id="extract-status-badge" class="status-badge status-badge--queued" data-i18n="statusQueued">대기 중</span>
+              <h2 id="extract-stage-message" data-i18n="extractStagePreparing">추출 작업을 준비하는 중...</h2>
+            </div>
+            <div class="progress-stats">
+              <span id="extract-job-id-label" class="mono-pill"></span>
+              <span id="extract-elapsed-label" class="mono-pill">0.0s</span>
+            </div>
+          </div>
+
+          <div
+            id="extract-progress-track"
+            class="progress-track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div id="extract-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+
+          <ol id="extract-stage-stepper" class="stage-stepper stage-stepper--extract">
+            <li class="stage-step extract-stage-step" data-extract-stage="1">
+              <span class="step-index">1</span>
+              <span class="step-label" data-i18n="extractStep1">44.1kHz WAV 추출</span>
+            </li>
+            <li id="extract-step-2" class="stage-step extract-stage-step" data-extract-stage="2">
+              <span class="step-index">2</span>
+              <span class="step-label" data-i18n="extractStep2">Demucs 순수 보컬 분리</span>
+            </li>
+          </ol>
+
+          <div id="extract-error-banner" class="alert alert--error hidden" role="alert"></div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span data-i18n="extractLogTitle">실시간 추출 로그</span>
+              <div class="log-actions">
+                <label class="toggle-inline">
+                  <input id="extract-autoscroll-toggle" type="checkbox" checked />
+                  <span data-i18n="logAutoScroll">자동 스크롤</span>
+                </label>
+                <button type="button" id="extract-copy-logs-btn" class="ghost-btn ghost-btn--sm" data-i18n="btnCopyLogs">로그 복사</button>
+              </div>
+            </div>
+            <pre id="extract-log-output" class="log-output" data-i18n="logWaiting">로그 대기 중...</pre>
+          </div>
+        </section>
+
+        <!-- Extract Result Audio Player & Download -->
+        <section id="extract-result-section" class="card result-card hidden">
+          <div class="result-header">
             <div>
-              <h2 data-i18n="sectionSettingsTitle">2. 변환 설정</h2>
-              <p class="card-desc" data-i18n="sectionSettingsDesc">음성 변환 엔진과 품질 파라미터를 조절하세요.</p>
+              <h2 data-i18n="extractResultTitle">3. 추출된 오디오 미리듣기 및 다운로드</h2>
+              <p class="card-desc" data-i18n="extractResultDesc">브라우저 플레이어로 추출 결과를 바로 확인하고 WAV로 저장하세요.</p>
             </div>
-          </div>
-
-          <form id="convert-form" class="settings-form">
-            <!-- Engine Selection -->
-            <div class="form-group">
-              <span class="field-label" data-i18n="labelEngine">Voice Conversion 엔진</span>
-              <div class="engine-selector" role="radiogroup" data-i18n-aria="labelEngine" aria-label="Voice Conversion 엔진">
-                <label class="engine-option">
-                  <input type="radio" name="converter" value="seedvc" checked />
-                  <div class="engine-card">
-                    <div class="engine-title-row">
-                      <strong>Seed-VC</strong>
-                      <span class="tag tag--recommended" data-i18n="tagRecommended">권장</span>
-                    </div>
-                    <p data-i18n="engineSeedvcDesc">DiT Diffusion 기반 고품질 화자 톤 변환</p>
-                  </div>
-                </label>
-
-                <label class="engine-option">
-                  <input type="radio" name="converter" value="chatterbox" />
-                  <div class="engine-card">
-                    <div class="engine-title-row">
-                      <strong>Chatterbox VC</strong>
-                      <span class="tag" data-i18n="tagFast">경량</span>
-                    </div>
-                    <p data-i18n="engineChatterboxDesc">빠른 Zero-shot 음성 변환</p>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            <!-- Diffusion Steps -->
-            <div id="steps-group" class="form-group">
-              <div class="slider-header">
-                <label for="diffusion-steps" class="field-label" data-i18n="labelDiffusionSteps">Diffusion Steps</label>
-                <span id="steps-value" class="value-chip">25 steps</span>
-              </div>
-              <input
-                id="diffusion-steps"
-                name="diffusion_steps"
-                type="range"
-                min="10"
-                max="30"
-                step="1"
-                value="25"
-              />
-              <div class="preset-row">
-                <button type="button" class="preset-chip" data-steps="12" data-i18n="presetFast">CPU 빠른 테스트 (12)</button>
-                <button type="button" class="preset-chip" data-steps="20" data-i18n="presetBalanced">균형 (20)</button>
-                <button type="button" class="preset-chip is-active" data-steps="25" data-i18n="presetHigh">고품질 (25)</button>
-                <button type="button" class="preset-chip" data-steps="30" data-i18n="presetMax">최고 (30)</button>
-              </div>
-              <p id="steps-note" class="helper-text" data-i18n="stepsNoteSeedvc">
-                CPU 빠른 테스트는 10~15, 고품질 결과는 25~30 스텝을 권장합니다.
-              </p>
-            </div>
-
-            <!-- Compute Device -->
-            <div class="form-group">
-              <label for="device-select" class="field-label" data-i18n="labelDevice">연산 디바이스</label>
-              <select id="device-select" name="device" class="studio-select">
-                <option value="auto" data-i18n="deviceAuto" selected>Auto (CUDA → MPS → CPU 자동 선택)</option>
-                <option value="cuda" data-i18n="deviceCuda">CUDA (NVIDIA GPU)</option>
-                <option value="mps" data-i18n="deviceMps">MPS (Apple Silicon)</option>
-                <option value="cpu" data-i18n="deviceCpu">CPU</option>
-              </select>
-            </div>
-
-            <div id="form-error" class="alert alert--error hidden" role="alert"></div>
-
-            <button id="submit-btn" type="submit" class="primary-btn" disabled>
-              <span class="btn-spinner hidden" aria-hidden="true"></span>
-              <span id="submit-btn-text" data-i18n="btnStart">음성 톤 변환 시작</span>
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <!-- Progress & Live Log Panel -->
-      <section id="progress-section" class="card progress-card hidden" aria-live="polite">
-        <div class="progress-header">
-          <div class="progress-title-group">
-            <span id="job-status-badge" class="status-badge status-badge--queued" data-i18n="statusQueued">대기 중</span>
-            <h2 id="stage-message" data-i18n="stagePreparing">작업을 준비하는 중...</h2>
-          </div>
-          <div class="progress-stats">
-            <span id="job-id-label" class="mono-pill"></span>
-            <span id="elapsed-label" class="mono-pill">0.0s</span>
-          </div>
-        </div>
-
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
-        </div>
-
-        <ol class="stage-stepper">
-          <li class="stage-step" data-stage="1">
-            <span class="step-index">1</span>
-            <span class="step-label" data-i18n="step1">오디오 추출</span>
-          </li>
-          <li class="stage-step" data-stage="2">
-            <span class="step-index">2</span>
-            <span class="step-label" data-i18n="step2">보컬 분리</span>
-          </li>
-          <li class="stage-step" data-stage="3">
-            <span class="step-index">3</span>
-            <span class="step-label" data-i18n="step3">목소리 톤 변환</span>
-          </li>
-          <li class="stage-step" data-stage="4">
-            <span class="step-index">4</span>
-            <span class="step-label" data-i18n="step4">LUFS 믹싱 · 병합</span>
-          </li>
-        </ol>
-
-        <div id="job-error-banner" class="alert alert--error hidden" role="alert"></div>
-
-        <div class="log-panel">
-          <div class="log-header">
-            <span data-i18n="logTitle">실시간 파이프라인 로그</span>
-            <div class="log-actions">
-              <label class="toggle-inline">
-                <input id="autoscroll-toggle" type="checkbox" checked />
-                <span data-i18n="logAutoScroll">자동 스크롤</span>
-              </label>
-              <button type="button" id="copy-logs-btn" class="ghost-btn ghost-btn--sm" data-i18n="btnCopyLogs">로그 복사</button>
-            </div>
-          </div>
-          <pre id="log-output" class="log-output" data-i18n="logWaiting">로그 대기 중...</pre>
-        </div>
-      </section>
-
-      <!-- Before / After Comparison Studio -->
-      <section id="result-section" class="card result-card hidden">
-        <div class="result-header">
-          <div>
-            <h2 data-i18n="sectionResultTitle">3. Before / After 비교 및 다운로드</h2>
-            <p class="card-desc" data-i18n="sectionResultDesc">원본 영상과 톤 변환 결과를 바로 재생해 비교해 보세요.</p>
-          </div>
-
-          <div class="result-controls">
-            <div class="segmented-control" role="tablist" data-i18n-aria="ariaCompareMode" aria-label="비교 보기 방식">
-              <button type="button" id="view-side-btn" class="seg-btn is-active" role="tab" aria-selected="true" data-i18n="viewSideBySide">
-                나란히 비교
+            <div class="result-controls">
+              <button type="button" id="extract-use-ref-btn" class="ghost-btn" data-i18n="btnUseAsRef">
+                레퍼런스 음성으로 적용
               </button>
-              <button type="button" id="view-tab-btn" class="seg-btn" role="tab" aria-selected="false" data-i18n="viewTabSwitch">
-                탭 전환
-              </button>
+              <a id="extract-download-btn" class="primary-btn primary-btn--compact" href="#" download data-i18n="btnDownloadWav">
+                WAV 파일 다운로드
+              </a>
             </div>
-            <a id="download-btn" class="primary-btn primary-btn--compact" href="#" download data-i18n="btnDownload">
-              결과 영상 다운로드
-            </a>
           </div>
-        </div>
 
-        <!-- Sync Playback Toolbar (Side-by-Side mode) -->
-        <div id="sync-toolbar" class="sync-toolbar">
-          <div class="sync-buttons">
-            <button type="button" id="sync-play-btn" class="ghost-btn" data-i18n="btnSyncPlay">동기화 재생</button>
-            <button type="button" id="sync-pause-btn" class="ghost-btn" data-i18n="btnPause">일시정지</button>
-            <button type="button" id="sync-restart-btn" class="ghost-btn" data-i18n="btnRestart">처음으로</button>
-          </div>
-          <div class="audio-focus-group">
-            <span class="audio-focus-label" data-i18n="labelAudioFocus">오디오 포커스:</span>
-            <button type="button" id="focus-before-btn" class="focus-btn" data-i18n="focusOriginal">원본 소리</button>
-            <button type="button" id="focus-after-btn" class="focus-btn is-active" data-i18n="focusConverted">변환 소리</button>
-          </div>
-        </div>
-
-        <!-- Single-View Switcher (Tab mode) -->
-        <div id="ab-tab-bar" class="ab-tab-bar hidden">
-          <button type="button" id="ab-show-before" class="ab-tab-btn" data-i18n="tabBefore">Before (원본)</button>
-          <button type="button" id="ab-show-after" class="ab-tab-btn is-active" data-i18n="tabAfter">After (변환 결과)</button>
-        </div>
-
-        <div id="compare-grid" class="compare-grid">
-          <article id="before-card" class="video-card">
-            <div class="video-card-header">
-              <span class="video-badge video-badge--before" data-i18n="badgeBefore">BEFORE · 원본</span>
-              <span id="before-meta" class="video-meta-text"></span>
+          <div class="extract-audio-card">
+            <div class="extract-audio-header">
+              <div class="extract-audio-identity">
+                <span id="extract-result-badge" class="video-badge video-badge--after">WAV · 44.1kHz</span>
+                <span id="extract-result-filename" class="extract-result-name"></span>
+              </div>
+              <span id="extract-result-meta" class="video-meta-text"></span>
             </div>
-            <video id="before-video" controls playsinline></video>
-          </article>
-
-          <article id="after-card" class="video-card">
-            <div class="video-card-header">
-              <span class="video-badge video-badge--after" data-i18n="badgeAfter">AFTER · 변환 완료</span>
-              <span id="after-meta" class="video-meta-text"></span>
-            </div>
-            <video id="after-video" controls playsinline></video>
-          </article>
-        </div>
-      </section>
+            <audio id="extract-result-audio" class="extract-result-player" controls></audio>
+          </div>
+        </section>
+      </div>
     </main>
+
+    <!-- Studio Footer Branding -->
+    <footer class="studio-footer">
+      <div class="footer-brand">
+        <span class="footer-dot" aria-hidden="true"></span>
+        <span data-i18n="footerTagline">Open-source AI Voice Consistency Tool · by DIVANO INSTITUTE</span>
+      </div>
+      <span class="footer-meta">ToneKeeper Studio · v0.1.0 Alpha</span>
+    </footer>
   </div>
 
   <script src="/static/app.js"></script>

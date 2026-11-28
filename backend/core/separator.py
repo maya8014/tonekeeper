@@ -87,8 +87,15 @@ def separate_vocals(
     )
 
     if result.returncode != 0:
+        combined_err = f"{result.stdout}\n{result.stderr}"
+        if "No module named demucs" in combined_err:
+            raise RuntimeError(
+                "Demucs 패키지가 설치되어 있지 않습니다. "
+                "`pip install demucs`로 설치하거나, 보컬 분리 없이 실행하려면 "
+                "`--no-separate` 옵션을 사용해 주세요."
+            )
         raise RuntimeError(
-            f"Demucs stem separation failed (exit code {result.returncode}):\n"
+            f"Demucs 보컬 분리에 실패했습니다 (exit code {result.returncode}):\n"
             f"STDOUT:\n{result.stdout.strip()}\n"
             f"STDERR:\n{result.stderr.strip()}"
         )

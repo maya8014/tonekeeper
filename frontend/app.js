@@ -7,12 +7,18 @@
   // Lightweight KO / EN i18n dictionary
   const TRANSLATIONS = {
     ko: {
-      pageTitle: "ToneKeeper Studio — AI 비디오 목소리 톤 일관화",
-      brandSubtitle: "로컬 AI 비디오 목소리 톤 일관화 스튜디오",
+      pageTitle: "ToneKeeper Studio — Keep your characters sounding like themselves.",
+      brandSubtitle: "Keep your characters sounding like themselves.",
+      footerTagline: "Open-source AI Voice Consistency Tool · by DIVANO INSTITUTE",
       serverChecking: "서버 연결 확인 중...",
       serverOnline: "서버 연결됨",
       serverOffline: "서버 연결 불가",
 
+      ariaMainTabs: "ToneKeeper Studio 기능 탭",
+      tabConvert: "음성 변환 (Voice Conversion)",
+      tabExtract: "음성 추출 (Audio / Vocal Extractor)",
+
+      // Tab 1: Voice Conversion
       sectionInputTitle: "1. 미디어 입력",
       sectionInputDesc: "원본 비디오와 목표 화자의 레퍼런스 음성을 올려주세요.",
       labelSourceVideo: "입력 비디오",
@@ -30,6 +36,7 @@
       labelEngine: "Voice Conversion 엔진",
       tagRecommended: "권장",
       tagFast: "경량",
+      tagRefReady: "레퍼런스 권장",
       engineSeedvcDesc: "DiT Diffusion 기반 고품질 화자 톤 변환",
       engineChatterboxDesc: "빠른 Zero-shot 음성 변환",
 
@@ -41,6 +48,12 @@
       presetMax: "최고 (30)",
       stepsNoteSeedvc: "CPU 빠른 테스트는 10~15, 고품질 결과는 25~30 스텝을 권장합니다.",
       stepsNoteChatterbox: "Diffusion Steps는 Seed-VC 전용 옵션입니다. (Chatterbox에서는 적용되지 않음)",
+
+      labelPreprocessOptions: "오디오 전처리 · 분리 옵션",
+      optCleanRefTitle: "레퍼런스 배경음 자동 제거 (Clean Ref)",
+      optCleanRefDesc: "Demucs(htdemucs)로 레퍼런스 오디오의 배경음·잡음을 제거하고 순수 목소리만 사용합니다.",
+      optNoSeparateTitle: "보컬 분리 건너뛰기 (Skip Demucs)",
+      optNoSeparateDesc: "입력 영상의 Demucs 보컬 분리를 생략하고 전체 오디오를 변환합니다 (상업적 이용 시 Demucs 미사용).",
 
       labelDevice: "연산 디바이스",
       deviceAuto: "Auto (CUDA → MPS → CPU 자동 선택)",
@@ -58,7 +71,7 @@
       errPollFailed: "상태 조회 실패 (HTTP {status})",
 
       statusQueued: "대기 중",
-      statusRunning: "변환 중",
+      statusRunning: "진행 중",
       statusCompleted: "완료",
       statusFailed: "실패",
 
@@ -69,6 +82,7 @@
       stage1Done: "[1/4] 오디오 추출 완료",
       stage2Running: "[2/4] 보컬 / 배경음 분리 중 (Demucs)...",
       stage2Done: "[2/4] 보컬 / 배경음 분리 완료",
+      stage2Skipped: "[2/4] 보컬 분리 건너뜀 (Skip Demucs)",
       stage3Running: "[3/4] 목소리 톤 변환 중...",
       stage3Done: "[3/4] 목소리 톤 변환 완료",
       stage4Running: "[4/4] LUFS 음량 정규화 믹싱 및 비디오 병합 중...",
@@ -107,14 +121,72 @@
       badgeBefore: "BEFORE · 원본",
       badgeAfter: "AFTER · 변환 완료",
       fallbackOriginalName: "원본 비디오",
+      metaCleanRef: "Clean Ref",
+      metaNoSeparate: "Skip Demucs",
+
+      // Tab 2: Audio / Vocal Extractor
+      extractInputTitle: "1. 영상 업로드",
+      extractInputDesc: "음성 또는 순수 보컬을 추출할 영상(또는 오디오) 파일을 올려주세요.",
+      extractLabelMedia: "입력 영상 / 오디오",
+      ariaExtractDropzone: "음성 추출할 영상 파일 선택 또는 드래그 앤 드롭",
+      extractDropTitle: "영상 또는 오디오 파일을 드래그하거나 클릭",
+      extractDropHint: "MP4, MOV, MKV, WEBM, WAV, MP3, M4A 등 지원",
+
+      extractSettingsTitle: "2. 추출 모드 설정",
+      extractSettingsDesc: "전체 오디오(WAV) 또는 레퍼런스용 순수 보컬 추출을 선택하세요.",
+      extractLabelMode: "추출 모드",
+      extractModeAudioTitle: "전체 오디오 (WAV)",
+      extractModeAudioDesc: "FFmpeg로 영상의 전체 사운드를 44.1kHz 무손실 WAV로 즉시 추출합니다.",
+      extractModeVocalsTitle: "순수 목소리만 (레퍼런스용, Demucs)",
+      extractModeVocalsDesc: "Demucs(htdemucs)로 배경음악·효과음을 제거하고 순수 보컬만 추출합니다.",
+      extractDeviceNoteAudio: "전체 오디오(WAV) 추출은 FFmpeg로 빠르게 처리되며 별도 GPU 디바이스를 사용하지 않습니다.",
+      extractDeviceNoteVocals: "Demucs(htdemucs) 순수 보컬 분리에 사용할 연산 디바이스를 선택합니다.",
+
+      btnExtractStart: "음성 추출 시작",
+      btnExtractUploading: "파일 업로드 및 추출 시작 중...",
+      btnExtractRunning: "음성 추출 진행 중...",
+      errExtractMissingFile: "음성을 추출할 영상 또는 오디오 파일을 먼저 선택해 주세요.",
+
+      extractStagePreparing: "추출 작업을 준비하는 중...",
+      extractStageQueued: "추출 대기열에 등록되었습니다...",
+      extractStageInit: "음성 추출 초기화 중...",
+      extractAudioStage1Running: "[1/1] 오디오 추출 중 (FFmpeg -> 44.1kHz WAV)...",
+      extractAudioStage1Done: "[1/1] 오디오 추출 완료",
+      extractVocalsStage1Running: "[1/2] 오디오 추출 중 (FFmpeg -> 44.1kHz WAV)...",
+      extractVocalsStage1Done: "[1/2] 오디오 추출 완료",
+      extractVocalsStage2Running: "[2/2] 순수 보컬 분리 중 (Demucs: htdemucs)...",
+      extractVocalsStage2Done: "[2/2] 순수 보컬 분리 완료",
+      extractStageCompleted: "추출 완료! 바로 미리듣거나 WAV 파일로 다운로드하세요.",
+      extractStageFailed: "추출 실패: {error}",
+
+      extractStep1: "44.1kHz WAV 추출",
+      extractStep2: "Demucs 순수 보컬 분리",
+      extractLogTitle: "실시간 추출 로그",
+
+      extractResultTitle: "3. 추출된 오디오 미리듣기 및 다운로드",
+      extractResultDesc: "브라우저 플레이어로 추출 결과를 바로 확인하고 WAV로 저장하세요.",
+      btnDownloadWav: "WAV 파일 다운로드",
+      btnUseAsRef: "레퍼런스 음성으로 적용",
+      btnUseAsRefLoading: "레퍼런스 불러오는 중...",
+      btnUseAsRefApplied: "레퍼런스 적용 완료!",
+      extractBadgeAudio: "전체 오디오 · 44.1kHz WAV",
+      extractBadgeVocals: "순수 보컬 · Demucs WAV",
+      extractModeLabelAudio: "전체 오디오 (FFmpeg)",
+      extractModeLabelVocals: "순수 보컬 (Demucs)",
     },
     en: {
-      pageTitle: "ToneKeeper Studio — Local AI Video Voice Tone Consistency",
-      brandSubtitle: "Local AI Video Voice Tone Consistency Studio",
+      pageTitle: "ToneKeeper Studio — Keep your characters sounding like themselves.",
+      brandSubtitle: "Keep your characters sounding like themselves.",
+      footerTagline: "Open-source AI Voice Consistency Tool · by DIVANO INSTITUTE",
       serverChecking: "Checking server...",
       serverOnline: "Server Connected",
       serverOffline: "Server Offline",
 
+      ariaMainTabs: "ToneKeeper Studio Workspace Tabs",
+      tabConvert: "Voice Conversion",
+      tabExtract: "Audio / Vocal Extractor",
+
+      // Tab 1: Voice Conversion
       sectionInputTitle: "1. Media Input",
       sectionInputDesc: "Upload a source video clip and a clean reference voice sample.",
       labelSourceVideo: "Source Video",
@@ -132,6 +204,7 @@
       labelEngine: "Voice Conversion Engine",
       tagRecommended: "Recommended",
       tagFast: "Fast",
+      tagRefReady: "Best for Ref",
       engineSeedvcDesc: "High-quality DiT diffusion voice tone conversion",
       engineChatterboxDesc: "Fast lightweight zero-shot voice conversion",
 
@@ -143,6 +216,12 @@
       presetMax: "Max (30)",
       stepsNoteSeedvc: "Use 10–15 steps for fast CPU tests, or 25–30 steps for highest quality.",
       stepsNoteChatterbox: "Diffusion Steps apply to Seed-VC only (ignored by Chatterbox VC).",
+
+      labelPreprocessOptions: "Preprocessing & Separation",
+      optCleanRefTitle: "Auto-clean Reference Audio (Clean Ref)",
+      optCleanRefDesc: "Isolate pure vocals from the reference audio via Demucs (htdemucs) to remove background noise.",
+      optNoSeparateTitle: "Skip Vocal Separation (Skip Demucs)",
+      optNoSeparateDesc: "Skip Demucs on the source video and convert the full audio track directly (avoids Demucs for commercial use).",
 
       labelDevice: "Compute Device",
       deviceAuto: "Auto (CUDA → MPS → CPU)",
@@ -171,6 +250,7 @@
       stage1Done: "[1/4] Audio extraction complete",
       stage2Running: "[2/4] Separating vocals & background (Demucs)...",
       stage2Done: "[2/4] Vocal separation complete",
+      stage2Skipped: "[2/4] Vocal separation skipped (Skip Demucs)",
       stage3Running: "[3/4] Converting voice tone...",
       stage3Done: "[3/4] Voice conversion complete",
       stage4Running: "[4/4] LUFS loudness mixing & lossless video muxing...",
@@ -209,6 +289,58 @@
       badgeBefore: "BEFORE · Original",
       badgeAfter: "AFTER · Converted",
       fallbackOriginalName: "Original Video",
+      metaCleanRef: "Clean Ref",
+      metaNoSeparate: "Skip Demucs",
+
+      // Tab 2: Audio / Vocal Extractor
+      extractInputTitle: "1. Media Upload",
+      extractInputDesc: "Upload a video (or audio) clip to extract full WAV audio or clean vocals.",
+      extractLabelMedia: "Source Video / Audio",
+      ariaExtractDropzone: "Click or drag and drop media file for audio extraction",
+      extractDropTitle: "Drag & drop video or audio, or click to browse",
+      extractDropHint: "Supports MP4, MOV, MKV, WEBM, WAV, MP3, M4A, and more",
+
+      extractSettingsTitle: "2. Extraction Mode",
+      extractSettingsDesc: "Extract full 44.1kHz WAV audio or isolate pure vocals for voice references.",
+      extractLabelMode: "Extraction Mode",
+      extractModeAudioTitle: "Full Audio (WAV)",
+      extractModeAudioDesc: "Quickly extract the complete 44.1kHz lossless WAV soundtrack using FFmpeg.",
+      extractModeVocalsTitle: "Pure Vocals Only (Reference Ready, Demucs)",
+      extractModeVocalsDesc: "Strip background music and SFX via Demucs (htdemucs) to isolate pure speech.",
+      extractDeviceNoteAudio: "Full WAV extraction uses FFmpeg directly and does not require a GPU device.",
+      extractDeviceNoteVocals: "Select the compute device for Demucs (htdemucs) vocal separation.",
+
+      btnExtractStart: "Start Audio Extraction",
+      btnExtractUploading: "Uploading & starting extraction...",
+      btnExtractRunning: "Extracting audio...",
+      errExtractMissingFile: "Please select a video or audio file to extract from.",
+
+      extractStagePreparing: "Preparing extraction job...",
+      extractStageQueued: "Queued for audio extraction...",
+      extractStageInit: "Initializing extractor...",
+      extractAudioStage1Running: "[1/1] Extracting full audio (FFmpeg -> 44.1kHz WAV)...",
+      extractAudioStage1Done: "[1/1] Audio extraction complete",
+      extractVocalsStage1Running: "[1/2] Extracting full audio (FFmpeg -> 44.1kHz WAV)...",
+      extractVocalsStage1Done: "[1/2] Audio extraction complete",
+      extractVocalsStage2Running: "[2/2] Isolating pure vocals (Demucs: htdemucs)...",
+      extractVocalsStage2Done: "[2/2] Pure vocal isolation complete",
+      extractStageCompleted: "Extraction complete! Preview below or download as .WAV.",
+      extractStageFailed: "Extraction failed: {error}",
+
+      extractStep1: "Extract 44.1kHz WAV",
+      extractStep2: "Demucs Vocal Isolation",
+      extractLogTitle: "Live Extraction Logs",
+
+      extractResultTitle: "3. Extracted Audio Preview & Download",
+      extractResultDesc: "Listen directly in the browser player or save the lossless .WAV file.",
+      btnDownloadWav: "Download .WAV",
+      btnUseAsRef: "Use as Reference Voice",
+      btnUseAsRefLoading: "Loading reference...",
+      btnUseAsRefApplied: "Applied to Reference!",
+      extractBadgeAudio: "Full Audio · 44.1kHz WAV",
+      extractBadgeVocals: "Pure Vocals · Demucs WAV",
+      extractModeLabelAudio: "Full Audio (FFmpeg)",
+      extractModeLabelVocals: "Pure Vocals (Demucs)",
     },
   };
 
@@ -233,7 +365,10 @@
   // State
   const state = {
     lang: loadInitialLang(),
+    activeTab: "convert", // "convert" | "extract"
     serverStatus: "checking", // "checking" | "online" | "offline"
+
+    // Tab 1: Conversion state
     submitLabelKey: "btnStart",
     formErrorKey: null,
     formErrorCustom: null,
@@ -248,6 +383,17 @@
     viewMode: "side", // "side" | "tab"
     activeAbTab: "after", // "before" | "after"
     audioFocus: "after", // "before" | "after"
+
+    // Tab 2: Extraction state
+    extractFile: null,
+    extractObjectUrl: null,
+    extractSubmitLabelKey: "btnExtractStart",
+    extractFormErrorKey: null,
+    extractFormErrorCustom: null,
+    lastExtractJob: null,
+    activeExtractJobId: null,
+    extractPollTimer: null,
+    isExtracting: false,
   };
 
   function t(key, vars) {
@@ -268,6 +414,13 @@
     serverBadge: document.getElementById("server-badge"),
     serverBadgeText: document.getElementById("server-badge-text"),
 
+    // Main feature tabs
+    tabBtnConvert: document.getElementById("tab-btn-convert"),
+    tabBtnExtract: document.getElementById("tab-btn-extract"),
+    tabPanelConvert: document.getElementById("tab-panel-convert"),
+    tabPanelExtract: document.getElementById("tab-panel-extract"),
+
+    // Tab 1: Convert
     videoDropzone: document.getElementById("video-dropzone"),
     videoInput: document.getElementById("video-input"),
     videoPlaceholder: document.getElementById("video-placeholder"),
@@ -293,6 +446,8 @@
     stepsValue: document.getElementById("steps-value"),
     stepsNote: document.getElementById("steps-note"),
     presetChips: document.querySelectorAll(".preset-chip"),
+    cleanRefCheckbox: document.getElementById("clean-ref-checkbox"),
+    noSeparateCheckbox: document.getElementById("no-separate-checkbox"),
     deviceSelect: document.getElementById("device-select"),
     formError: document.getElementById("form-error"),
     submitBtn: document.getElementById("submit-btn"),
@@ -304,9 +459,9 @@
     stageMessage: document.getElementById("stage-message"),
     jobIdLabel: document.getElementById("job-id-label"),
     elapsedLabel: document.getElementById("elapsed-label"),
-    progressTrack: document.querySelector(".progress-track"),
+    progressTrack: document.querySelector("#progress-section .progress-track"),
     progressFill: document.getElementById("progress-fill"),
-    stageSteps: document.querySelectorAll(".stage-step"),
+    stageSteps: document.querySelectorAll("#progress-section .stage-step"),
     jobErrorBanner: document.getElementById("job-error-banner"),
     autoscrollToggle: document.getElementById("autoscroll-toggle"),
     copyLogsBtn: document.getElementById("copy-logs-btn"),
@@ -332,6 +487,50 @@
     afterVideo: document.getElementById("after-video"),
     beforeMeta: document.getElementById("before-meta"),
     afterMeta: document.getElementById("after-meta"),
+
+    // Tab 2: Extract
+    extractDropzone: document.getElementById("extract-dropzone"),
+    extractInput: document.getElementById("extract-input"),
+    extractPlaceholder: document.getElementById("extract-placeholder"),
+    extractPreviewWrap: document.getElementById("extract-preview-wrap"),
+    extractVideoPreview: document.getElementById("extract-video-preview"),
+    extractAudioPreview: document.getElementById("extract-audio-preview"),
+    extractFilename: document.getElementById("extract-filename"),
+    extractFilesize: document.getElementById("extract-filesize"),
+    clearExtractBtn: document.getElementById("clear-extract-btn"),
+
+    extractForm: document.getElementById("extract-form"),
+    extractModeRadios: document.querySelectorAll('input[name="extract_mode"]'),
+    extractDeviceGroup: document.getElementById("extract-device-group"),
+    extractDeviceSelect: document.getElementById("extract-device-select"),
+    extractDeviceNote: document.getElementById("extract-device-note"),
+    extractFormError: document.getElementById("extract-form-error"),
+    extractSubmitBtn: document.getElementById("extract-submit-btn"),
+    extractSubmitBtnText: document.getElementById("extract-submit-btn-text"),
+    extractBtnSpinner: document.querySelector("#extract-submit-btn .btn-spinner"),
+
+    extractProgressSection: document.getElementById("extract-progress-section"),
+    extractStatusBadge: document.getElementById("extract-status-badge"),
+    extractStageMessage: document.getElementById("extract-stage-message"),
+    extractJobIdLabel: document.getElementById("extract-job-id-label"),
+    extractElapsedLabel: document.getElementById("extract-elapsed-label"),
+    extractProgressTrack: document.getElementById("extract-progress-track"),
+    extractProgressFill: document.getElementById("extract-progress-fill"),
+    extractStageStepper: document.getElementById("extract-stage-stepper"),
+    extractStageSteps: document.querySelectorAll(".extract-stage-step"),
+    extractStep2: document.getElementById("extract-step-2"),
+    extractErrorBanner: document.getElementById("extract-error-banner"),
+    extractAutoscrollToggle: document.getElementById("extract-autoscroll-toggle"),
+    extractCopyLogsBtn: document.getElementById("extract-copy-logs-btn"),
+    extractLogOutput: document.getElementById("extract-log-output"),
+
+    extractResultSection: document.getElementById("extract-result-section"),
+    extractResultBadge: document.getElementById("extract-result-badge"),
+    extractResultFilename: document.getElementById("extract-result-filename"),
+    extractResultMeta: document.getElementById("extract-result-meta"),
+    extractResultAudio: document.getElementById("extract-result-audio"),
+    extractDownloadBtn: document.getElementById("extract-download-btn"),
+    extractUseRefBtn: document.getElementById("extract-use-ref-btn"),
   };
 
   function formatBytes(bytes) {
@@ -340,6 +539,19 @@
     const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
     const val = bytes / Math.pow(1024, idx);
     return `${val.toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+  }
+
+  function switchMainTab(tab) {
+    state.activeTab = tab === "extract" ? "extract" : "convert";
+    const isConvert = state.activeTab === "convert";
+
+    el.tabBtnConvert.classList.toggle("is-active", isConvert);
+    el.tabBtnConvert.setAttribute("aria-selected", String(isConvert));
+    el.tabBtnExtract.classList.toggle("is-active", !isConvert);
+    el.tabBtnExtract.setAttribute("aria-selected", String(!isConvert));
+
+    el.tabPanelConvert.classList.toggle("hidden", !isConvert);
+    el.tabPanelExtract.classList.toggle("hidden", isConvert);
   }
 
   function renderServerStatus() {
@@ -366,14 +578,37 @@
     el.formError.classList.remove("hidden");
   }
 
+  function showExtractFormError(msg, key = null) {
+    state.extractFormErrorKey = key;
+    state.extractFormErrorCustom = key ? null : msg || null;
+    const text = key ? t(key) : msg;
+    if (!text) {
+      el.extractFormError.classList.add("hidden");
+      el.extractFormError.textContent = "";
+      return;
+    }
+    el.extractFormError.textContent = text;
+    el.extractFormError.classList.remove("hidden");
+  }
+
   function getSelectedConverter() {
     const checked = document.querySelector('input[name="converter"]:checked');
     return checked ? checked.value : "seedvc";
   }
 
+  function getSelectedExtractMode() {
+    const checked = document.querySelector('input[name="extract_mode"]:checked');
+    return checked ? checked.value : "audio";
+  }
+
   function updateSubmitAvailability() {
     const ready = Boolean(state.videoFile && state.refFile) && !state.isSubmitting;
     el.submitBtn.disabled = !ready;
+  }
+
+  function updateExtractSubmitAvailability() {
+    const ready = Boolean(state.extractFile) && !state.isExtracting;
+    el.extractSubmitBtn.disabled = !ready;
   }
 
   function setSubmitting(submitting, labelKey = "btnStart") {
@@ -382,6 +617,14 @@
     el.btnSpinner.classList.toggle("hidden", !submitting);
     el.submitBtnText.textContent = t(labelKey);
     updateSubmitAvailability();
+  }
+
+  function setExtracting(extracting, labelKey = "btnExtractStart") {
+    state.isExtracting = extracting;
+    state.extractSubmitLabelKey = labelKey;
+    el.extractBtnSpinner.classList.toggle("hidden", !extracting);
+    el.extractSubmitBtnText.textContent = t(labelKey);
+    updateExtractSubmitAvailability();
   }
 
   function localizeStageMessage(job) {
@@ -394,10 +637,41 @@
 
     const stage = Number(job.stage) || 0;
     const done = Boolean(job.stage_done);
+    if (stage === 2 && job.no_separate) {
+      return t("stage2Skipped");
+    }
     if (stage >= 1 && stage <= 4) {
       return t(`stage${stage}${done ? "Done" : "Running"}`);
     }
     return t("stageInit");
+  }
+
+  function localizeExtractStageMessage(job) {
+    const status = job.status || "queued";
+    if (status === "queued") return t("extractStageQueued");
+    if (status === "completed") return t("extractStageCompleted");
+    if (status === "failed") {
+      return t("extractStageFailed", { error: job.error || "" });
+    }
+
+    const mode = job.mode === "vocals" ? "vocals" : "audio";
+    const stage = Number(job.stage) || 0;
+    const done = Boolean(job.stage_done);
+
+    if (mode === "audio") {
+      if (stage >= 1) {
+        return t(done ? "extractAudioStage1Done" : "extractAudioStage1Running");
+      }
+      return t("extractStageInit");
+    }
+
+    if (stage === 1) {
+      return t(done ? "extractVocalsStage1Done" : "extractVocalsStage1Running");
+    }
+    if (stage === 2) {
+      return t(done ? "extractVocalsStage2Done" : "extractVocalsStage2Running");
+    }
+    return t("extractStageInit");
   }
 
   function localizeStatusBadge(status) {
@@ -413,11 +687,25 @@
   function renderResultMeta(job) {
     if (!job) return;
     el.beforeMeta.textContent = job.video_filename || t("fallbackOriginalName");
-    const engineLabel =
+    const parts = [
       job.converter === "seedvc"
         ? `Seed-VC · ${job.diffusion_steps} steps`
-        : "Chatterbox VC";
-    el.afterMeta.textContent = `${engineLabel} · ${job.elapsed_seconds ?? "-"}s`;
+        : "Chatterbox VC",
+    ];
+    if (job.clean_ref) parts.push(t("metaCleanRef"));
+    if (job.no_separate) parts.push(t("metaNoSeparate"));
+    parts.push(`${job.elapsed_seconds ?? "-"}s`);
+    el.afterMeta.textContent = parts.join(" · ");
+  }
+
+  function renderExtractResultMeta(job) {
+    if (!job) return;
+    const isVocals = job.mode === "vocals";
+    el.extractResultBadge.textContent = t(isVocals ? "extractBadgeVocals" : "extractBadgeAudio");
+    const stem = (job.video_filename || "extracted").replace(/\.[^.]+$/, "");
+    el.extractResultFilename.textContent = `${stem}_${isVocals ? "vocals" : "audio"}.wav`;
+    const modeLabel = t(isVocals ? "extractModeLabelVocals" : "extractModeLabelAudio");
+    el.extractResultMeta.textContent = `${modeLabel} · ${job.elapsed_seconds ?? "-"}s`;
   }
 
   function applyLanguage(lang) {
@@ -447,16 +735,28 @@
     renderServerStatus();
     syncStepsUI(el.stepsInput.value);
     syncEngineUI();
+    syncExtractModeUI();
     el.submitBtnText.textContent = t(state.submitLabelKey);
+    el.extractSubmitBtnText.textContent = t(state.extractSubmitLabelKey);
 
     if (state.formErrorKey) {
       el.formError.textContent = t(state.formErrorKey);
+    }
+    if (state.extractFormErrorKey) {
+      el.extractFormError.textContent = t(state.extractFormErrorKey);
     }
 
     if (state.lastJob) {
       renderJobProgress(state.lastJob);
       if (state.lastJob.status === "completed") {
         renderResultMeta(state.lastJob);
+      }
+    }
+
+    if (state.lastExtractJob) {
+      renderExtractProgress(state.lastExtractJob);
+      if (state.lastExtractJob.status === "completed") {
+        renderExtractResultMeta(state.lastExtractJob);
       }
     }
   }
@@ -475,7 +775,7 @@
     renderServerStatus();
   }
 
-  // File selection & preview handlers
+  // File selection & preview handlers (Tab 1)
   function setVideoFile(file) {
     if (!file) return;
     showFormError("");
@@ -538,6 +838,59 @@
     updateSubmitAvailability();
   }
 
+  // File selection & preview handlers (Tab 2: Extract)
+  function isAudioFile(file) {
+    if (file.type && file.type.startsWith("audio/")) return true;
+    return /\.(wav|mp3|flac|m4a|ogg|aac|opus|wma|aiff?)$/i.test(file.name || "");
+  }
+
+  function setExtractFile(file) {
+    if (!file) return;
+    showExtractFormError("");
+    if (state.extractObjectUrl) URL.revokeObjectURL(state.extractObjectUrl);
+    state.extractFile = file;
+    state.extractObjectUrl = URL.createObjectURL(file);
+
+    const audioOnly = isAudioFile(file);
+    if (audioOnly) {
+      el.extractVideoPreview.classList.add("hidden");
+      el.extractVideoPreview.removeAttribute("src");
+      el.extractAudioPreview.src = state.extractObjectUrl;
+      el.extractAudioPreview.classList.remove("hidden");
+    } else {
+      el.extractAudioPreview.classList.add("hidden");
+      el.extractAudioPreview.removeAttribute("src");
+      el.extractVideoPreview.src = state.extractObjectUrl;
+      el.extractVideoPreview.classList.remove("hidden");
+    }
+
+    el.extractFilename.textContent = file.name;
+    el.extractFilesize.textContent = formatBytes(file.size);
+    el.extractPlaceholder.classList.add("hidden");
+    el.extractPreviewWrap.classList.remove("hidden");
+    el.clearExtractBtn.classList.remove("hidden");
+    el.extractDropzone.classList.add("has-file");
+    updateExtractSubmitAvailability();
+  }
+
+  function clearExtractFile() {
+    if (state.extractObjectUrl) URL.revokeObjectURL(state.extractObjectUrl);
+    state.extractFile = null;
+    state.extractObjectUrl = null;
+    el.extractInput.value = "";
+    el.extractVideoPreview.removeAttribute("src");
+    el.extractVideoPreview.load();
+    el.extractVideoPreview.classList.add("hidden");
+    el.extractAudioPreview.removeAttribute("src");
+    el.extractAudioPreview.load();
+    el.extractAudioPreview.classList.add("hidden");
+    el.extractPlaceholder.classList.remove("hidden");
+    el.extractPreviewWrap.classList.add("hidden");
+    el.clearExtractBtn.classList.add("hidden");
+    el.extractDropzone.classList.remove("has-file");
+    updateExtractSubmitAvailability();
+  }
+
   function bindDropzone(dropzone, input, onFile) {
     dropzone.addEventListener("click", (evt) => {
       if (evt.target.closest("video, audio")) return;
@@ -598,7 +951,16 @@
     el.stepsNote.textContent = t(isSeedVC ? "stepsNoteSeedvc" : "stepsNoteChatterbox");
   }
 
-  // Progress rendering
+  function syncExtractModeUI() {
+    const mode = getSelectedExtractMode();
+    const isVocals = mode === "vocals";
+    el.extractDeviceGroup.classList.toggle("is-disabled", !isVocals);
+    el.extractDeviceNote.textContent = t(
+      isVocals ? "extractDeviceNoteVocals" : "extractDeviceNoteAudio"
+    );
+  }
+
+  // Tab 1: Progress rendering
   function renderJobProgress(job) {
     state.lastJob = job;
     el.progressSection.classList.remove("hidden");
@@ -688,7 +1050,7 @@
     }
   }
 
-  // Submit form
+  // Tab 1: Submit conversion form
   async function handleFormSubmit(evt) {
     evt.preventDefault();
     showFormError("");
@@ -709,6 +1071,8 @@
     formData.append("converter", getSelectedConverter());
     formData.append("diffusion_steps", el.stepsInput.value);
     formData.append("device", el.deviceSelect.value);
+    formData.append("clean_ref", String(el.cleanRefCheckbox.checked));
+    formData.append("no_separate", String(el.noSeparateCheckbox.checked));
 
     setSubmitting(true, "btnUploading");
 
@@ -731,6 +1095,166 @@
     } catch (err) {
       showFormError(err instanceof Error ? err.message : String(err));
       setSubmitting(false, "btnStart");
+    }
+  }
+
+  // Tab 2: Extract Progress & Polling
+  function renderExtractProgress(job) {
+    state.lastExtractJob = job;
+    el.extractProgressSection.classList.remove("hidden");
+
+    const status = job.status || "queued";
+    const isVocals = job.mode === "vocals";
+    el.extractStep2.classList.toggle("hidden", !isVocals);
+    el.extractStageStepper.classList.toggle("is-single-step", !isVocals);
+
+    el.extractStatusBadge.className = `status-badge status-badge--${status}`;
+    el.extractStatusBadge.textContent = localizeStatusBadge(status);
+    el.extractStageMessage.textContent = localizeExtractStageMessage(job);
+    el.extractJobIdLabel.textContent = `EXT #${job.job_id}`;
+    el.extractElapsedLabel.textContent =
+      job.elapsed_seconds != null ? `${Number(job.elapsed_seconds).toFixed(1)}s` : "0.0s";
+
+    const pct = Math.max(0, Math.min(100, Number(job.progress) || 0));
+    el.extractProgressFill.style.width = `${pct}%`;
+    el.extractProgressTrack.setAttribute("aria-valuenow", String(pct));
+
+    const currentStage = Number(job.stage) || 0;
+    const stageDone = Boolean(job.stage_done);
+    el.extractStageSteps.forEach((stepEl) => {
+      const idx = Number(stepEl.dataset.extractStage);
+      stepEl.classList.remove("is-active", "is-done");
+      if (status === "completed" || idx < currentStage || (idx === currentStage && stageDone)) {
+        stepEl.classList.add("is-done");
+      } else if (idx === currentStage && status === "running") {
+        stepEl.classList.add("is-active");
+      }
+    });
+
+    if (job.error) {
+      el.extractErrorBanner.textContent = job.error;
+      el.extractErrorBanner.classList.remove("hidden");
+    } else {
+      el.extractErrorBanner.classList.add("hidden");
+    }
+
+    const logText =
+      Array.isArray(job.logs) && job.logs.length > 0 ? job.logs.join("\n") : t("logWaiting");
+    el.extractLogOutput.textContent = logText;
+    if (el.extractAutoscrollToggle.checked) {
+      el.extractLogOutput.scrollTop = el.extractLogOutput.scrollHeight;
+    }
+  }
+
+  function showExtractResult(job) {
+    el.extractResultSection.classList.remove("hidden");
+    const bust = `?t=${Date.now()}`;
+    el.extractResultAudio.src = `${job.result_url}${bust}`;
+    el.extractDownloadBtn.href = job.download_url || `${job.result_url}?download=1`;
+    renderExtractResultMeta(job);
+    el.extractResultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function stopExtractPolling() {
+    if (state.extractPollTimer) {
+      clearTimeout(state.extractPollTimer);
+      state.extractPollTimer = null;
+    }
+  }
+
+  async function pollExtractJob(jobId) {
+    stopExtractPolling();
+    try {
+      const res = await fetch(`/api/extract/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(t("errPollFailed", { status: res.status }));
+      const job = await res.json();
+      renderExtractProgress(job);
+
+      if (job.status === "completed") {
+        setExtracting(false, "btnExtractStart");
+        showExtractResult(job);
+        return;
+      }
+      if (job.status === "failed") {
+        setExtracting(false, "btnRetry");
+        return;
+      }
+
+      state.extractPollTimer = setTimeout(() => pollExtractJob(jobId), POLL_INTERVAL_MS);
+    } catch (err) {
+      el.extractErrorBanner.textContent = err instanceof Error ? err.message : String(err);
+      el.extractErrorBanner.classList.remove("hidden");
+      setExtracting(false, "btnExtractStart");
+    }
+  }
+
+  async function handleExtractSubmit(evt) {
+    evt.preventDefault();
+    showExtractFormError("");
+
+    if (!state.extractFile) {
+      showExtractFormError("", "errExtractMissingFile");
+      return;
+    }
+
+    stopExtractPolling();
+    el.extractResultSection.classList.add("hidden");
+    el.extractResultAudio.pause();
+
+    const formData = new FormData();
+    formData.append("video", state.extractFile);
+    formData.append("mode", getSelectedExtractMode());
+    formData.append("device", el.extractDeviceSelect.value);
+
+    setExtracting(true, "btnExtractUploading");
+
+    try {
+      const res = await fetch("/api/extract", {
+        method: "POST",
+        body: formData,
+      });
+
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.detail || t("errRequestFailed", { status: res.status }));
+      }
+
+      state.activeExtractJobId = payload.job_id;
+      setExtracting(true, "btnExtractRunning");
+      renderExtractProgress(payload);
+      el.extractProgressSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      pollExtractJob(payload.job_id);
+    } catch (err) {
+      showExtractFormError(err instanceof Error ? err.message : String(err));
+      setExtracting(false, "btnExtractStart");
+    }
+  }
+
+  async function handleUseExtractedAsRef() {
+    const job = state.lastExtractJob;
+    if (!job || !job.result_url) return;
+
+    const btn = el.extractUseRefBtn;
+    btn.disabled = true;
+    btn.textContent = t("btnUseAsRefLoading");
+    try {
+      const res = await fetch(job.result_url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const stem = (job.video_filename || "extracted").replace(/\.[^.]+$/, "");
+      const suffix = job.mode === "vocals" ? "vocals" : "audio";
+      const file = new File([blob], `${stem}_${suffix}.wav`, { type: "audio/wav" });
+      setRefFile(file);
+      btn.textContent = t("btnUseAsRefApplied");
+      setTimeout(() => {
+        btn.textContent = t("btnUseAsRef");
+        btn.disabled = false;
+      }, 1200);
+      switchMainTab("convert");
+    } catch (err) {
+      showExtractFormError(err instanceof Error ? err.message : String(err));
+      btn.textContent = t("btnUseAsRef");
+      btn.disabled = false;
     }
   }
 
@@ -791,10 +1315,28 @@
     }
   }
 
+  function bindCopyLogs(button, outputEl) {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(outputEl.textContent || "");
+        button.textContent = t("btnCopied");
+        setTimeout(() => {
+          button.textContent = t("btnCopyLogs");
+        }, 1400);
+      } catch {
+        button.textContent = t("btnCopyFailed");
+      }
+    });
+  }
+
   // Event Wiring
   el.langKoBtn.addEventListener("click", () => applyLanguage("ko"));
   el.langEnBtn.addEventListener("click", () => applyLanguage("en"));
 
+  el.tabBtnConvert.addEventListener("click", () => switchMainTab("convert"));
+  el.tabBtnExtract.addEventListener("click", () => switchMainTab("extract"));
+
+  // Tab 1 events
   bindDropzone(el.videoDropzone, el.videoInput, setVideoFile);
   bindDropzone(el.refDropzone, el.refInput, setRefFile);
   el.clearVideoBtn.addEventListener("click", clearVideoFile);
@@ -807,18 +1349,7 @@
   });
 
   el.convertForm.addEventListener("submit", handleFormSubmit);
-
-  el.copyLogsBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(el.logOutput.textContent || "");
-      el.copyLogsBtn.textContent = t("btnCopied");
-      setTimeout(() => {
-        el.copyLogsBtn.textContent = t("btnCopyLogs");
-      }, 1400);
-    } catch {
-      el.copyLogsBtn.textContent = t("btnCopyFailed");
-    }
-  });
+  bindCopyLogs(el.copyLogsBtn, el.logOutput);
 
   el.viewSideBtn.addEventListener("click", () => applyCompareViewMode("side"));
   el.viewTabBtn.addEventListener("click", () => applyCompareViewMode("tab"));
@@ -850,8 +1381,18 @@
     el.afterVideo.play().catch(() => {});
   });
 
+  // Tab 2 events
+  bindDropzone(el.extractDropzone, el.extractInput, setExtractFile);
+  el.clearExtractBtn.addEventListener("click", clearExtractFile);
+  el.extractModeRadios.forEach((radio) => radio.addEventListener("change", syncExtractModeUI));
+  el.extractForm.addEventListener("submit", handleExtractSubmit);
+  bindCopyLogs(el.extractCopyLogsBtn, el.extractLogOutput);
+  el.extractUseRefBtn.addEventListener("click", handleUseExtractedAsRef);
+
   // Init
+  switchMainTab("convert");
   applyLanguage(state.lang);
   updateSubmitAvailability();
+  updateExtractSubmitAvailability();
   checkServerHealth();
 })();

@@ -118,17 +118,18 @@ def _normalize_to_reference_lufs(
 def mix_vocals_with_background(
     original_vocals_path: str | Path,
     converted_vocals_path: str | Path,
-    no_vocals_path: str | Path,
+    no_vocals_path: str | Path | None,
     output_audio_path: str | Path,
     vocal_gain_db: float = 0.0,
     peak_ceiling: float = 0.99,
 ) -> Path:
-    """Normalize converted vocals to original vocal LUFS and mix with background audio.
+    """Normalize converted vocals to original vocal LUFS and optionally mix with background audio.
 
     Args:
-        original_vocals_path: Path to the original Demucs `vocals.wav` (loudness reference).
+        original_vocals_path: Path to the original vocal/audio `.wav` (loudness reference).
         converted_vocals_path: Path to the voice-converted vocal `.wav`.
-        no_vocals_path: Path to the Demucs `no_vocals.wav` background track.
+        no_vocals_path: Optional path to the Demucs `no_vocals.wav` background track.
+            When `None` (e.g., `--no-separate` mode), returns LUFS-normalized converted audio only.
         output_audio_path: Destination path for the final mixed `.wav` file.
         vocal_gain_db: Optional extra gain trim in dB applied to vocals after LUFS matching.
         peak_ceiling: Maximum linear peak amplitude allowed before soft headroom scaling.
@@ -138,27 +139,37 @@ def mix_vocals_with_background(
     """
     orig_path = Path(original_vocals_path).resolve()
     conv_path = Path(converted_vocals_path).resolve()
-    bg_path = Path(no_vocals_path).resolve()
+    bg_path = Path(no_vocals_path).resolve() if no_vocals_path is not None else None
     dst = Path(output_audio_path).resolve()
 
-    for label, path in (
+    required_files: list[tuple[str, Path]] = [
         ("Original vocals", orig_path),
         ("Converted vocals", conv_path),
-        ("Background audio", bg_path),
-    ):
+    ]
+    if bg_path is not None:
+        required_files.append(("Background audio", bg_path))
+
+    for label, path in required_files:
         if not path.is_file():
             raise FileNotFoundError(f"{label} file not found: {path}")
 
-    bg_audio, target_sr = sf.read(str(bg_path), always_2d=True, dtype="float64")
-    orig_audio, orig_sr = sf.read(str(orig_path), always_2d=True, dtype="float64")
-    conv_audio, conv_sr = sf.read(str(conv_path), always_2d=True, dtype="float64")
+    orig_audio_raw, orig_sr = sf.read(str(orig_path), always_2d=True, dtype="float64")
+    conv_audio_raw, conv_sr = sf.read(str(conv_path), always_2d=True, dtype="float64")
 
-    bg_audio = _to_2d(bg_audio)
-    orig_audio = _resample_audio(_to_2d(orig_audio), orig_sr, target_sr)
-    conv_audio = _resample_audio(_to_2d(conv_audio), conv_sr, target_sr)
-
-    target_channels = bg_audio.shape[1]
-    target_samples = bg_audio.shape[0]
+    if bg_path is not None:
+        bg_audio_raw, target_sr = sf.read(str(bg_path), always_2d=True, dtype="float64")
+        bg_audio = _to_2d(bg_audio_raw)
+        orig_audio = _resample_audio(_to_2d(orig_audio_raw), orig_sr, target_sr)
+        conv_audio = _resample_audio(_to_2d(conv_audio_raw), conv_sr, target_sr)
+        target_channels = bg_audio.shape[1]
+        target_samples = bg_audio.shape[0]
+    else:
+        bg_audio = None
+        target_sr = orig_sr
+        orig_audio = _to_2d(orig_audio_raw)
+        conv_audio = _resample_audio(_to_2d(conv_audio_raw), conv_sr, target_sr)
+        target_channels = orig_audio.shape[1]
+        target_samples = orig_audio.shape[0]
 
     orig_audio = _match_length(_match_channels(orig_audio, target_channels), target_samples)
     conv_audio = _match_length(_match_channels(conv_audio, target_channels), target_samples)
@@ -174,9 +185,9 @@ def mix_vocals_with_background(
         normalized_vocals = normalized_vocals * gain_linear
         logger.info("Applied additional vocal gain trim: %+.2f dB", vocal_gain_db)
 
-    mixed = normalized_vocals + bg_audio
+    mixed = normalized_vocals + bg_audio if bg_audio is not None else normalized_vocals
 
-    peak = float(np.max(np.abs(mixed)))
+    peak = float(np.max(np.abs(mixed))) if mixed.size > 0 else 0.0
     if peak > peak_ceiling:
         scale = peak_ceiling / peak
         logger.warning(
@@ -191,7 +202,8 @@ def mix_vocals_with_background(
     sf.write(str(dst), mixed.astype(np.float32), samplerate=target_sr, subtype="PCM_16")
 
     logger.info(
-        "Audio mixing complete: saved '%s' (sr=%dHz, channels=%d, duration=%.2fs)",
+        "Audio %s complete: saved '%s' (sr=%dHz, channels=%d, duration=%.2fs)",
+        "mixing" if bg_audio is not None else "normalization",
         dst,
         target_sr,
         target_channels,

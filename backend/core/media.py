@@ -18,15 +18,16 @@ def _ensure_ffmpeg() -> str:
     ffmpeg_path = shutil.which("ffmpeg")
     if ffmpeg_path is None:
         raise FileNotFoundError(
-            "FFmpeg executable not found on PATH. "
-            "Please install FFmpeg (e.g., `winget install Gyan.FFmpeg` on Windows, "
-            "`brew install ffmpeg` on macOS, or `sudo apt install ffmpeg` on Ubuntu)."
+            "FFmpeg가 설치되어 있지 않거나 PATH에서 찾을 수 없습니다. "
+            "FFmpeg를 설치한 뒤 다시 시도해 주세요. "
+            "(Windows: `winget install Gyan.FFmpeg` | macOS: `brew install ffmpeg` | "
+            "Ubuntu/Debian: `sudo apt install ffmpeg`)"
         )
     return ffmpeg_path
 
 
 def _run_ffmpeg(cmd: list[str], task_description: str) -> None:
-    """Execute an FFmpeg command and raise a detailed error on failure."""
+    """Execute an FFmpeg command and raise a detailed, user-friendly error on failure."""
     logger.debug("Running FFmpeg command (%s): %s", task_description, " ".join(cmd))
     result = subprocess.run(
         cmd,
@@ -38,9 +39,24 @@ def _run_ffmpeg(cmd: list[str], task_description: str) -> None:
         check=False,
     )
     if result.returncode != 0:
+        stderr_text = result.stderr.strip()
+        stderr_lower = stderr_text.lower()
+        if (
+            "does not contain any stream" in stderr_lower
+            or "matches no streams" in stderr_lower
+            or "output file #0 does not contain any stream" in stderr_lower
+        ):
+            raise ValueError(
+                "입력 파일에 오디오 트랙이 포함되어 있지 않습니다. "
+                "오디오 스트림이 있는 영상 또는 음성 파일을 사용해 주세요."
+            )
+        if "invalid data found when processing input" in stderr_lower:
+            raise ValueError(
+                "미디어 파일을 읽을 수 없습니다. 파일이 손상되었거나 지원하지 않는 코덱/형식입니다."
+            )
         raise RuntimeError(
-            f"FFmpeg failed during {task_description} (exit code {result.returncode}):\n"
-            f"{result.stderr.strip()}"
+            f"FFmpeg {task_description} 중 오류가 발생했습니다 (exit code {result.returncode}):\n"
+            f"{stderr_text}"
         )
 
 
