@@ -1,83 +1,94 @@
 [English](README.md) | [한국어](README.ko.md)
 
-# ToneKeeper
+# ToneKeeper Studio
 
-A 100% free, local open-source **AI Video Voice Tone Consistency Pipeline & Studio**.  
-ToneKeeper preserves your video's original background audio (BGM, sound effects, ambience) while converting the human voice tone to match a target reference speaker (`.wav`), then losslessly muxes the new audio back into the original video stream.
+**Keep your characters sounding like themselves.**  
+*Open-source AI Voice Consistency Tool · by DIVANO INSTITUTE*
+
+![Version](https://img.shields.io/badge/version-v0.1.0--alpha-6366f1)
+![License](https://img.shields.io/badge/license-GPL--3.0-10b981)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
+
+**ToneKeeper Studio** is a 100% local, open-source **AI Video Voice Tone Consistency Pipeline & Web Studio**.  
+When generating multi-scene AI videos or AI dramas, character voices frequently drift in timbre from shot to shot. ToneKeeper preserves your video's original background audio (BGM, sound effects, ambience), converts the vocal tone to match a target reference speaker using zero-shot voice conversion (**Seed-VC** by default), matches loudness via ITU-R BS.1770 LUFS normalization, and losslessly muxes the result back into the original video stream (`-c:v copy`).
+
+---
+
+## Key Features (v0.1.0 Alpha)
+
+- **High-Quality Default Engine (`Seed-VC`, 25 steps):** DiT + Whisper + CAM++ + BigVGAN zero-shot voice tone conversion enabled out-of-the-box, with **Chatterbox VC** available as a fast lightweight alternative.
+- **Background Preservation & Flexible Separation:**
+  - Separates vocals and background via Demucs (`htdemucs`) by default so BGM and SFX stay untouched.
+  - **`--clean-ref` (UI: Clean Ref):** Automatically strips background music/noise from your reference audio clip using Demucs before conversion.
+  - **`--no-separate` (UI: Skip Demucs):** Skips Demucs vocal separation on the source video and passes the full extracted audio straight to the converter (useful for clean dialogue or commercial workflows avoiding Demucs pretrained weights).
+- **Local Web UI — ToneKeeper Studio (Zero Node.js):**
+  - **Voice Conversion Tab:** Drag-and-drop video & reference audio, engine/steps/device controls, `Clean Ref` & `Skip Demucs` checkboxes, live progress & pipeline logs, and a **Before / After Comparison Studio** (Side-by-Side sync playback + audio focus switch + A/B tab mode).
+  - **Audio / Vocal Extractor Tab:** Upload any video/audio clip to extract either **Full Audio (44.1kHz lossless WAV via FFmpeg)** or **Pure Vocals Only (Reference-ready via Demucs)**, preview directly in the browser, download `.wav`, or apply it to Tab 1 as your reference voice in one click.
+  - **Bilingual UI (`KO | EN`):** Instant language switching persisted in `localStorage`.
+- **Lossless Video Stream Muxing & LUFS Matching:** Keeps original video quality (`-c:v copy`) while matching converted vocal loudness to the original dialogue level.
+
+---
+
+## Demo (Before / After)
+
+ToneKeeper Studio was built and battle-tested inside a **real AI drama production workflow** to fix character voice drift across AI-generated scenes without re-rendering video or losing sound design.
+
+> **Demo clips coming soon:** Place or link your before/after samples under `docs/demos/` (or external preview URLs) to showcase character voice consistency across scenes.
+
+| Scene / Scenario | Before (Original AI Clip) | After (ToneKeeper · Seed-VC 25 steps) | Notes |
+| --- | --- | --- | --- |
+| **Scene 01 — Dialogue + BGM** | *Placeholder: `docs/demos/scene01_before.mp4`* | *Placeholder: `docs/demos/scene01_after.mp4`* | Character tone unified; BGM & SFX preserved |
+| **Scene 02 — Noisy Reference (`--clean-ref`)** | *Placeholder: `docs/demos/scene02_before.mp4`* | *Placeholder: `docs/demos/scene02_after.mp4`* | Reference auto-cleaned via Demucs before VC |
+| **Extractor — Pure Vocal Reference** | *Placeholder: `docs/demos/clip_source.mp4`* | *Placeholder: `docs/demos/clip_vocals.wav`* | Clean 44.1kHz vocal stem extracted in Studio |
 
 ---
 
 ## Pipeline Overview
 
 ```text
-[Source Video (.mp4)]
+[Source Video (.mp4 / .mov / .mkv / .webm)]
         │
-        ▼  1. media.py (FFmpeg)
-  Extract 44.1kHz WAV Audio
+        ▼  1. media.py (FFmpeg -> 44.1kHz WAV)
+  Extracted Audio Track
         │
-        ▼  2. separator.py (Demucs htdemucs)
-  ┌─────┴──────────────────┐
-  ▼                        ▼
-vocals.wav           no_vocals.wav (background preserved)
-  │                        │
-  ▼  3. converter.py       │
-Seed-VC / Chatterbox VC    │
-  (+ reference.wav)        │
-  │                        │
-  ▼                        │
-converted_vocals.wav       │
-  │                        │
-  └─────┬──────────────────┘
+        ▼  2. separator.py (Demucs htdemucs — optional via --no-separate)
+  ┌─────┴──────────────────────────┐
+  ▼                                ▼
+vocals.wav (or full audio)   no_vocals.wav (background preserved)
+  │                                │
+  ▼  3. converter.py               │
+Seed-VC (default, 25 steps)        │
+or Chatterbox VC                   │
+  (+ reference.wav,                │
+     optional --clean-ref)         │
+  │                                │
+  ▼                                │
+converted_vocals.wav               │
+  │                                │
+  └─────┬──────────────────────────┘
         ▼  4. mixer.py (soundfile + pyloudnorm)
-  Match original vocals.wav LUFS + mix with background
+  LUFS Loudness Normalization + Background Mix
         │
         ▼  4. media.py (FFmpeg `-c:v copy`)
-[Final Output Video (.mp4 / .mkv)]
+[Final Output Video (.mp4 / .mkv / .mov)]
 ```
 
 ---
 
-## Project Structure
+## System Requirements & Prerequisites
 
-```text
-tonekeeper/
-├── backend/
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── device.py       # Automatic PyTorch device detection (cuda -> mps -> cpu)
-│   │   ├── media.py        # FFmpeg 44.1kHz audio extraction & lossless video muxing
-│   │   ├── separator.py    # Demucs (htdemucs) vocal / background stem separation
-│   │   ├── converter.py    # BaseVoiceConverter + Seed-VC & Chatterbox VC adapters
-│   │   └── mixer.py        # soundfile + pyloudnorm LUFS loudness normalization & mixing
-│   ├── third_party/
-│   │   └── seed_vc/        # Minimal vendored Plachtaa/seed-vc inference modules (DiT, CAM++, BigVGAN)
-│   ├── pipeline.py         # CLI entrypoint (--video, --ref, --output, --converter, etc.)
-│   ├── server.py           # ToneKeeper Studio local web server (FastAPI + Uvicorn)
-│   └── requirements.txt    # Python dependencies
-├── frontend/
-│   ├── index.html          # ToneKeeper Studio dark-mode web UI (KO / EN)
-│   ├── style.css           # Studio styles
-│   └── app.js              # Drag-and-drop upload, live polling, i18n, Before/After player
-├── workspace/
-│   ├── input/              # Input AI video clips
-│   ├── reference/          # Target speaker reference audio (.wav)
-│   ├── output/             # Converted output videos
-│   └── web_jobs/           # Web UI job storage (.gitignore)
-├── .gitignore
-├── README.md               # English documentation
-└── README.ko.md            # Korean documentation
-```
+| Requirement | Recommendation |
+| --- | --- |
+| **Python** | **3.10+** (3.10 or 3.11 recommended) |
+| **FFmpeg** | Installed and available on your system `PATH` (invoked externally; not bundled) |
+| **Compute (GPU / CPU)** | **NVIDIA GPU (CUDA, 8GB+ VRAM)** recommended for fast 25-step Seed-VC; **Apple Silicon (MPS)** and **CPU** are also supported (use `--diffusion-steps 10–15` for faster CPU runs) |
+| **Disk Space** | ~4–6 GB free for initial Hugging Face / PyTorch model caches |
 
----
-
-## Prerequisites
-
-1. **Python 3.10+** (Python 3.10 or 3.11 recommended)
-2. **FFmpeg** installed and available on your system `PATH`
-   - **Windows**: `winget install Gyan.FFmpeg` (restart your terminal afterward)
-   - **macOS**: `brew install ffmpeg`
-   - **Ubuntu / Debian**: `sudo apt update && sudo apt install -y ffmpeg`
-   - Verify installation: `ffmpeg -version`
+### Install FFmpeg
+- **Windows:** `winget install Gyan.FFmpeg` *(restart your terminal afterward)*
+- **macOS:** `brew install ffmpeg`
+- **Ubuntu / Debian:** `sudo apt update && sudo apt install -y ffmpeg`
+- Verify: `ffmpeg -version`
 
 ---
 
@@ -101,7 +112,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 ```
 
-### 2. Install PyTorch
+### 2. Install PyTorch (GPU or CPU)
 
 - **NVIDIA GPU (CUDA 12.4 example):**
   ```bash
@@ -119,14 +130,14 @@ pip install -r backend/requirements.txt
 ```
 
 > **Notes:**
-> - On first run, pretrained weights for Demucs (`htdemucs`), Chatterbox VC, or Seed-VC (`Plachta/Seed-VC`, `openai/whisper-small`, `funasr/campplus`, `nvidia/bigvgan_v2_22khz_80band_256x`) are downloaded automatically to your standard local Hugging Face / PyTorch cache.
-> - Both `backend/pipeline.py` and `backend/server.py` automatically configure `NUMBA_CACHE_DIR` to `<temp>/numba_cache`, so Windows PowerShell users can run them directly without setting extra environment variables.
+> - On first run, pretrained weights for Seed-VC (`Plachta/Seed-VC`, `openai/whisper-small`, `funasr/campplus`, `nvidia/bigvgan_v2_22khz_80band_256x`), Demucs (`htdemucs`), or Chatterbox VC are downloaded locally from their official repositories. See [MODEL_LICENSES.md](MODEL_LICENSES.md) for model weight licenses.
+> - Both `backend/pipeline.py` and `backend/server.py` automatically configure `NUMBA_CACHE_DIR` to `<temp>/numba_cache` at startup for seamless Windows compatibility.
 
 ---
 
 ## Usage — Web UI (ToneKeeper Studio)
 
-Run the lightweight local web studio using Python only (no Node.js required):
+Launch the local web server with Python only (no Node.js required):
 
 **Windows (PowerShell):**
 ```powershell
@@ -139,70 +150,147 @@ python backend/server.py
 ```
 
 Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser:
-- Switch between **Korean (`KO`)** and **English (`EN`)** anytime in the top header (persisted in `localStorage`).
-- Drag & drop your source video and reference voice audio with instant preview/playback.
-- Select **Seed-VC** (default, high-quality DiT diffusion) or **Chatterbox VC**, adjust **Diffusion Steps (`10–30`)**, and choose compute device (`auto` / `cuda` / `mps` / `cpu`).
-- Monitor real-time stage progress and live logs, then compare **Before / After** videos side-by-side (with synchronized playback & audio focus toggle) or via A/B tabs, and download the result.
+
+1. **Voice Conversion Tab:**
+   - Upload your source video and reference voice sample.
+   - Choose **Seed-VC** (default, 25 steps) or **Chatterbox VC**, adjust **Diffusion Steps (`10–30`)**, and toggle **Auto-clean Reference Audio (`Clean Ref`)** or **Skip Vocal Separation (`Skip Demucs`)**.
+   - Track real-time stages and logs, then inspect results with the **Before / After Comparison Studio** and download.
+2. **Audio / Vocal Extractor Tab:**
+   - Upload a video or audio clip and select **Full Audio (WAV)** (fast FFmpeg 44.1kHz WAV) or **Pure Vocals Only (Reference Ready, Demucs)**.
+   - Preview the extracted audio directly in the browser, download the `.wav` file, or click **Use as Reference Voice** to load it straight into the Voice Conversion tab.
+3. **Language Switch (`KO | EN`):** Toggle between English and Korean anytime in the header.
 
 ---
 
-## Usage — CLI
+## Usage — CLI (`backend/pipeline.py`)
 
-1. Place your source video in `workspace/input/` (e.g., `workspace/input/scene01.mp4`).
-2. Place a clean 5–15 second reference voice clip in `workspace/reference/` (e.g., `workspace/reference/target_voice.wav`).
-3. Run the CLI pipeline:
-
-### Seed-VC (High Quality, `--converter seedvc`)
-
-- **High Quality (default 25 steps, 25–30 recommended):**
-  ```powershell
-  .\.venv\Scripts\python.exe backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc.mp4 --converter seedvc --diffusion-steps 25
-  ```
-- **Fast CPU Test (10–15 steps recommended):**
-  ```powershell
-  .\.venv\Scripts\python.exe backend/pipeline.py --video workspace/input/scene01.mp4 --ref workspace/reference/target_voice.wav --output workspace/output/scene01_seedvc_fast.mp4 --converter seedvc --device cpu --diffusion-steps 12
-  ```
-
-### Chatterbox VC (Default CLI Engine)
+### Standard Run (Default: Seed-VC, 25 Diffusion Steps)
 
 ```bash
 python backend/pipeline.py \
   --video workspace/input/scene01.mp4 \
-  --ref workspace/reference/target_voice.wav \
-  --output workspace/output/scene01_chatterbox.mp4
+  --ref workspace/reference/character_ref.wav \
+  --output workspace/output/scene01_converted.mp4
 ```
 
-### CLI Options
+### Auto-clean Noisy Reference Audio (`--clean-ref`)
+
+```bash
+python backend/pipeline.py \
+  --video workspace/input/scene01.mp4 \
+  --ref workspace/reference/noisy_clip_ref.wav \
+  --output workspace/output/scene01_cleanref.mp4 \
+  --clean-ref
+```
+
+### Skip Demucs Vocal Separation (`--no-separate`)
+
+Useful for already-clean dialogue tracks or commercial pipelines that want to avoid Demucs pretrained model weights:
+
+```bash
+python backend/pipeline.py \
+  --video workspace/input/dialogue_only.mp4 \
+  --ref workspace/reference/character_ref.wav \
+  --output workspace/output/dialogue_converted.mp4 \
+  --no-separate
+```
+
+### Fast CPU Testing (12 Steps) or Chatterbox VC
+
+```bash
+# Fast CPU test with Seed-VC (10–15 steps recommended)
+python backend/pipeline.py \
+  --video workspace/input/scene01.mp4 \
+  --ref workspace/reference/character_ref.wav \
+  --output workspace/output/scene01_cpu.mp4 \
+  --device cpu --diffusion-steps 12
+
+# Lightweight Chatterbox VC engine
+python backend/pipeline.py \
+  --video workspace/input/scene01.mp4 \
+  --ref workspace/reference/character_ref.wav \
+  --output workspace/output/scene01_chatterbox.mp4 \
+  --converter chatterbox
+```
+
+### CLI Options Reference
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `--video` | (required) | Path to the input video file |
-| `--ref` | (required) | Path to the target speaker reference `.wav` file |
-| `--output` | (required) | Output path for the final muxed video (`.mp4`, `.mkv`, `.mov`, etc.) |
-| `--device` | `auto` | Compute device (`auto`, `cuda`, `mps`, `cpu`). `auto` selects `cuda -> mps -> cpu` |
-| `--converter` | `chatterbox` | Voice conversion engine (`chatterbox` or `seedvc`) |
-| `--diffusion-steps` | `25` | Diffusion steps for `seedvc` (`10–15` for fast CPU testing, `25–30` for high quality) |
-| `--demucs-model` | `htdemucs` | Demucs pretrained model for vocal separation |
-| `--vocal-gain-db` | `0.0` | Optional vocal gain trim (dB) applied after LUFS normalization |
-| `--work-dir` | temp dir | Optional directory to keep intermediate WAV stems |
-| `--keep-temp` | `False` | Preserve auto-generated temporary intermediate files for debugging |
-| `--verbose` | `False` | Enable debug-level logging |
+| `--video` | *(required)* | Input video file path (`.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, etc.) |
+| `--ref` | *(required)* | Target speaker reference audio file (`.wav`, `.mp3`, `.flac`, `.m4a`, `.ogg`, etc.) |
+| `--output` | *(required)* | Destination path for the final muxed video |
+| `--converter` | `seedvc` | Voice conversion engine (`seedvc` or `chatterbox`) |
+| `--diffusion-steps` | `25` | Diffusion steps for `seedvc` (`10–15` for fast CPU tests, `25–30` for highest quality) |
+| `--device` | `auto` | Compute device (`auto`, `cuda`, `mps`, `cpu`). `auto` picks `cuda -> mps -> cpu` |
+| `--clean-ref` | `False` | Isolate pure vocals from `--ref` via Demucs (`htdemucs`) to remove background noise |
+| `--no-separate` | `False` | Skip Demucs vocal separation on the input video and convert full extracted audio directly |
+| `--demucs-model` | `htdemucs` | Pretrained Demucs model name when separation is active |
+| `--vocal-gain-db` | `0.0` | Optional vocal gain offset (dB) applied after LUFS normalization |
+| `--work-dir` | temp dir | Directory to preserve intermediate WAV artifacts |
+| `--keep-temp` | `False` | Keep auto-generated temporary intermediate files for debugging |
+| `--verbose` | `False` | Enable verbose debug logging |
 
 ---
 
-## Extending with Custom VC Engines
+## Project Structure
 
-Subclass `BaseVoiceConverter` in `backend/core/converter.py`, implement `load_model()` and `convert()`, and register your adapter in `CONVERTER_REGISTRY` to use it immediately via `--converter <name>`:
-
-```python
-from backend.core.converter import BaseVoiceConverter, CONVERTER_REGISTRY
-
-class CustomVoiceConverter(BaseVoiceConverter):
-    def load_model(self) -> None:
-        ...
-
-    def convert(self, source_audio_path, reference_audio_path, output_audio_path):
-        ...
-
-CONVERTER_REGISTRY["custom"] = CustomVoiceConverter
+```text
+tonekeeper/
+├── backend/
+│   ├── core/
+│   │   ├── device.py          # Automatic PyTorch device detection (cuda -> mps -> cpu)
+│   │   ├── media.py           # FFmpeg 44.1kHz extraction & lossless video muxing
+│   │   ├── separator.py       # Demucs (htdemucs) vocal / background separation
+│   │   ├── converter.py       # BaseVoiceConverter + Seed-VC & Chatterbox VC adapters
+│   │   └── mixer.py           # soundfile + pyloudnorm LUFS normalization & mixing
+│   ├── third_party/
+│   │   └── seed_vc/           # Minimal vendored Plachtaa/seed-vc inference modules (GPL-3.0)
+│   ├── pipeline.py            # CLI entrypoint & reusable media/audio extraction utilities
+│   ├── server.py              # ToneKeeper Studio local FastAPI server (/api/convert, /api/extract)
+│   └── requirements.txt       # Python dependencies
+├── frontend/
+│   ├── index.html             # ToneKeeper Studio web UI (Conversion & Extractor tabs)
+│   ├── style.css              # Dark studio theme
+│   └── app.js                 # Upload, live polling, KO/EN i18n, A/B player & audio preview
+├── workspace/                 # Local media working folders (contents gitignored)
+├── LICENSE                    # GNU General Public License v3.0 (Jihui Lee / Divano Institute)
+├── THIRD_PARTY_NOTICES.md     # Open-source dependencies, vendored code & FFmpeg notice
+├── MODEL_LICENSES.md          # Pretrained AI model weight licenses & commercial guidance
+├── README.md                  # English documentation
+└── README.ko.md               # Korean documentation
 ```
+
+---
+
+## Responsible Use & Voice Rights
+
+Voice conversion technology carries important legal and ethical responsibilities. By using ToneKeeper Studio, you agree to follow these principles:
+
+- **Explicit Consent & Voice Rights:** Whenever you use another person's voice as a reference sample (`--ref`), you **must** obtain their explicit consent and hold all necessary legal rights or licenses to use that voice.
+- **No Malicious or Deceptive Use:** Do **not** use ToneKeeper Studio for impersonation, fraud, scams, disinformation, defamation, harassment, non-consensual synthetic media, or any unlawful purpose.
+- **Transparency:** Clearly disclose AI-assisted voice synthesis or conversion where required by applicable laws, platform policies, or audience expectations.
+
+Users are solely responsible for ensuring that their inputs, reference voices, and generated outputs comply with applicable laws, copyright, publicity/personality rights, and third-party model licenses.
+
+---
+
+## License
+
+- **Source Code:** Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE) (`Copyright (C) 2026 Jihui Lee (Divano Institute)`).
+- **Third-Party Software & FFmpeg Notice:** See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- **AI Model Weights Licenses:** Source code license ≠ AI model weights license. Pretrained weights are downloaded locally by the user from official sources and remain subject to their own licenses — please review [`MODEL_LICENSES.md`](MODEL_LICENSES.md) carefully (especially regarding Demucs `htdemucs` weights and `--no-separate` for commercial use).
+
+---
+
+## Author
+
+Developed by **Jihui Lee**  
+An independent project by **Divano Institute**.
+
+- [LinkedIn](https://www.linkedin.com/in/jihui-lee-158811194/)
+- [GitHub](https://github.com/maya8014)
+
+## AI-Assisted Development
+
+This project was developed with the assistance of Google Gemini Neon + Antigravity and OpenAI ChatGPT.
