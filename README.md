@@ -290,6 +290,7 @@ An independent project by **Divano Institute**.
 
 - [LinkedIn](https://www.linkedin.com/in/jihui-lee-158811194/)
 - [GitHub](https://github.com/maya8014)
+- [Instagram — Divano Institute](https://www.instagram.com/divano.institute)
 
 ## AI-Assisted Development
 

@@ -290,6 +290,7 @@ Developed by **Jihui Lee**
 
 - [LinkedIn](https://www.linkedin.com/in/jihui-lee-158811194/)
 - [GitHub](https://github.com/maya8014)
+- [Instagram — Divano Institute](https://www.instagram.com/divano.institute)
 
 ## AI 협업 개발 (AI-Assisted Development)
 
