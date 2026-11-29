@@ -33,13 +33,17 @@ AI 영상이나 AI 드라마를 여러 컷으로 제작할 때 컷마다 캐릭�
 
 ToneKeeper Studio는 **실제 AI 드라마 제작 워크플로우**에서 여러 장면 간 캐릭터의 목소리 일관성을 보정하기 위해 개발되고 검증된 도구입니다.
 
-> **데모 샘플 추가 예정:** `docs/demos/` 폴더 또는 외부 링크에 Before / After 비교 영상 및 오디오 샘플을 연결해 바로 확인할 수 있도록 구성할 예정입니다.
+<!-- GitHub 웹 에디터에서 18초 Before/After 데모 영상을 이 위치에 드래그 앤 드롭하세요 -->
 
-| 장면 / 시나리오 | Before (원본 AI 생성 클립) | After (ToneKeeper · Seed-VC 25 steps) | 비고 |
-| --- | --- | --- | --- |
-| **Scene 01 — 대사 + BGM 보존** | *Placeholder: `docs/demos/scene01_before.mp4`* | *Placeholder: `docs/demos/scene01_after.mp4`* | 캐릭터 톤 통일 · BGM 및 효과음 유지 |
-| **Scene 02 — 배경음 포함 레퍼런스 (`--clean-ref`)** | *Placeholder: `docs/demos/scene02_before.mp4`* | *Placeholder: `docs/demos/scene02_after.mp4`* | 레퍼런스 배경음 자동 제거 후 변환 |
-| **Extractor — 레퍼런스용 순수 보컬 추출** | *Placeholder: `docs/demos/clip_source.mp4`* | *Placeholder: `docs/demos/clip_vocals.wav`* | 스튜디오에서 44.1kHz 순수 보컬 WAV 추출 |
+### 포함 샘플 파일 (`examples/`)
+
+별도 영상 준비 없이 바로 테스트해 볼 수 있도록 **모찌(Mochi)** 목소리 일관화 샘플 파일이 포함되어 있습니다:
+
+| 샘플 파일 | 구분 | 설명 |
+| --- | --- | --- |
+| [`examples/mochi_before.mp4`](examples/mochi_before.mp4) | **Before** (원본 AI 생성 클립) | 목소리 톤이 튄 원본 AI 클립 (할머니 톤) |
+| [`examples/mochi_reference_audio.wav`](examples/mochi_reference_audio.wav) | **레퍼런스 음성** (`--ref`) | 모찌 기준 목소리 샘플 |
+| [`examples/mochi_after_seedvc30steps.mp4`](examples/mochi_after_seedvc30steps.mp4) | **After** (Seed-VC, 30 steps) | 배경음과 원본 화질을 보존하면서 캐릭터 톤을 통일한 변환 결과물 |
 
 ---
 
@@ -277,8 +281,10 @@ python backend/pipeline.py \
   --ref examples/mochi_reference_audio.wav \
   --output workspace/output/mochi_test.mp4 \
   --diffusion-steps 30
+```
 
-  또는 ToneKeeper Studio (python backend/server.py)를 실행한 뒤, 웹 UI에 mochi_before.mp4와 mochi_reference_audio.wav를 그대로 드래그 앤 드롭해서 테스트할 수 있습니다.
+또는 ToneKeeper Studio (`python backend/server.py`)를 실행한 뒤, 웹 UI에 `mochi_before.mp4`와 `mochi_reference_audio.wav`를 그대로 드래그 앤 드롭해서 테스트할 수 있습니다.
+
 ---
 
 ## 음성 권한 및 윤리적 사용 안내 (Responsible Use & Voice Rights)

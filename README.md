@@ -33,13 +33,17 @@ When generating multi-scene AI videos or AI dramas, character voices frequently 
 
 ToneKeeper Studio was built and battle-tested inside a **real AI drama production workflow** to fix character voice drift across AI-generated scenes without re-rendering video or losing sound design.
 
-> **Demo clips coming soon:** Place or link your before/after samples under `docs/demos/` (or external preview URLs) to showcase character voice consistency across scenes.
+<!-- Drag & drop the 18s Before/After demo video here in the GitHub web editor -->
 
-| Scene / Scenario | Before (Original AI Clip) | After (ToneKeeper · Seed-VC 25 steps) | Notes |
-| --- | --- | --- | --- |
-| **Scene 01 — Dialogue + BGM** | *Placeholder: `docs/demos/scene01_before.mp4`* | *Placeholder: `docs/demos/scene01_after.mp4`* | Character tone unified; BGM & SFX preserved |
-| **Scene 02 — Noisy Reference (`--clean-ref`)** | *Placeholder: `docs/demos/scene02_before.mp4`* | *Placeholder: `docs/demos/scene02_after.mp4`* | Reference auto-cleaned via Demucs before VC |
-| **Extractor — Pure Vocal Reference** | *Placeholder: `docs/demos/clip_source.mp4`* | *Placeholder: `docs/demos/clip_vocals.wav`* | Clean 44.1kHz vocal stem extracted in Studio |
+### Included Sample Files (`examples/`)
+
+Test ToneKeeper immediately with the bundled **Mochi** voice consistency sample clips:
+
+| Sample File | Role | Notes |
+| --- | --- | --- |
+| [`examples/mochi_before.mp4`](examples/mochi_before.mp4) | **Before** (Original AI Clip) | Original AI-generated clip with voice drift (elderly tone) |
+| [`examples/mochi_reference_audio.wav`](examples/mochi_reference_audio.wav) | **Reference Voice** (`--ref`) | Target character voice sample for Mochi |
+| [`examples/mochi_after_seedvc30steps.mp4`](examples/mochi_after_seedvc30steps.mp4) | **After** (Seed-VC, 30 steps) | Character vocal tone unified while preserving background audio & original video stream |
 
 ---
 
@@ -277,8 +281,9 @@ python backend/pipeline.py \
   --ref examples/mochi_reference_audio.wav \
   --output workspace/output/mochi_test.mp4 \
   --diffusion-steps 30
+```
 
-Or launch ToneKeeper Studio (python backend/server.py) and drag mochi_before.mp4 and mochi_reference_audio.wav directly into the Web UI.
+Or launch ToneKeeper Studio (`python backend/server.py`) and drag `mochi_before.mp4` and `mochi_reference_audio.wav` directly into the Web UI.
 
 ---
 ## Responsible Use & Voice Rights

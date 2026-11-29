@@ -25,3 +25,15 @@ workspace/web_jobs/
 separated/
 tmp/
 *.log
+
+# Environment secrets
+.env
+.env.*
+
+# AI model weights
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
