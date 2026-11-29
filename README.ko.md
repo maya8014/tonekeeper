@@ -33,6 +33,10 @@ AI 영상이나 AI 드라마를 여러 컷으로 제작할 때 컷마다 캐릭�
 
 ToneKeeper Studio는 **실제 AI 드라마 제작 워크플로우**에서 여러 장면 간 캐릭터의 목소리 일관성을 보정하기 위해 개발되고 검증된 도구입니다.
 
+
+
+https://github.com/user-attachments/assets/d1f60fe9-cc28-41a3-ad9d-ef201c29ccf2
+
 <!-- GitHub 웹 에디터에서 18초 Before/After 데모 영상을 이 위치에 드래그 앤 드롭하세요 -->
 
 ### 포함 샘플 파일 (`examples/`)
