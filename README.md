@@ -43,6 +43,10 @@ Test ToneKeeper immediately with the bundled **Mochi** voice consistency sample 
 | --- | --- | --- |
 | [`examples/mochi_before.mp4`](examples/mochi_before.mp4) | **Before** (Original AI Clip) | Original AI-generated clip with voice drift (elderly tone) |
 | [`examples/mochi_reference_audio.wav`](examples/mochi_reference_audio.wav) | **Reference Voice** (`--ref`) | Target character voice sample for Mochi |
+
+
+https://github.com/user-attachments/assets/5ceeb15d-2fd4-4dca-9d82-347aefb14b93
+
 | [`examples/mochi_after_seedvc30steps.mp4`](examples/mochi_after_seedvc30steps.mp4) | **After** (Seed-VC, 30 steps) | Character vocal tone unified while preserving background audio & original video stream |
 
 ---
