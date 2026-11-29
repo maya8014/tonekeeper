@@ -260,7 +260,25 @@ tonekeeper/
 ├── README.md                  # 영문 설명서
 └── README.ko.md               # 한국어 설명서
 ```
+---
 
+### 기본 샘플로 바로 테스트하기 (`examples/`)
+
+설치 직후 바로 테스트해 볼 수 있도록 **모찌(Mochi)** 샘플 파일이 `examples/`에 포함되어 있습니다:
+
+- `examples/mochi_reference_audio.wav` — 기준 목소리(레퍼런스 음성)
+- `examples/mochi_before.mp4` — 목소리 톤이 튄 원본 AI 클립 (할머니 톤)
+- `examples/mochi_after_seedvc30steps.mp4` — Seed-VC (30 steps)로 보정한 비교용 결과물
+
+**CLI로 실행하기:**
+```bash
+python backend/pipeline.py \
+  --video examples/mochi_before.mp4 \
+  --ref examples/mochi_reference_audio.wav \
+  --output workspace/output/mochi_test.mp4 \
+  --diffusion-steps 30
+
+  또는 ToneKeeper Studio (python backend/server.py)를 실행한 뒤, 웹 UI에 mochi_before.mp4와 mochi_reference_audio.wav를 그대로 드래그 앤 드롭해서 테스트할 수 있습니다.
 ---
 
 ## 음성 권한 및 윤리적 사용 안내 (Responsible Use & Voice Rights)

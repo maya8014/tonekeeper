@@ -262,7 +262,25 @@ tonekeeper/
 ```
 
 ---
+### Try It with the Included Sample (`examples/`)
 
+Want to test ToneKeeper right away? Sample clips of **Mochi** are included in `examples/`:
+
+- `examples/mochi_reference_audio.wav` — Target reference voice
+- `examples/mochi_before.mp4` — Original AI clip with voice drift (elderly voice)
+- `examples/mochi_after_seedvc30steps.mp4` — Reference output generated with Seed-VC (30 diffusion steps)
+
+**Run via CLI:**
+```bash
+python backend/pipeline.py \
+  --video examples/mochi_before.mp4 \
+  --ref examples/mochi_reference_audio.wav \
+  --output workspace/output/mochi_test.mp4 \
+  --diffusion-steps 30
+
+Or launch ToneKeeper Studio (python backend/server.py) and drag mochi_before.mp4 and mochi_reference_audio.wav directly into the Web UI.
+
+---
 ## Responsible Use & Voice Rights
 
 Voice conversion technology carries important legal and ethical responsibilities. By using ToneKeeper Studio, you agree to follow these principles:
