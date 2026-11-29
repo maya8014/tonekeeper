@@ -33,7 +33,7 @@ When generating multi-scene AI videos or AI dramas, character voices frequently 
 
 ToneKeeper Studio was built and battle-tested inside a **real AI drama production workflow** to fix character voice drift across AI-generated scenes without re-rendering video or losing sound design.
 
-<!-- Drag & drop the 18s Before/After demo video here in the GitHub web editor -->
+[<!-- Drag & drop the 18s Before/After demo video here in the GitHub web editor -->](https://github.com/user-attachments/assets/5ceeb15d-2fd4-4dca-9d82-347aefb14b93)
 
 ### Included Sample Files (`examples/`)
 
@@ -43,10 +43,6 @@ Test ToneKeeper immediately with the bundled **Mochi** voice consistency sample 
 | --- | --- | --- |
 | [`examples/mochi_before.mp4`](examples/mochi_before.mp4) | **Before** (Original AI Clip) | Original AI-generated clip with voice drift (elderly tone) |
 | [`examples/mochi_reference_audio.wav`](examples/mochi_reference_audio.wav) | **Reference Voice** (`--ref`) | Target character voice sample for Mochi |
-
-
-https://github.com/user-attachments/assets/5ceeb15d-2fd4-4dca-9d82-347aefb14b93
-
 | [`examples/mochi_after_seedvc30steps.mp4`](examples/mochi_after_seedvc30steps.mp4) | **After** (Seed-VC, 30 steps) | Character vocal tone unified while preserving background audio & original video stream |
 
 ---
